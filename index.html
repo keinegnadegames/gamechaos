@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>keine.gnade.games – Gamechaos</title>
+  <!-- Author: chiengwu -->
+  <style>
+    :root {
+      --bg: #0d0b1a;
+      --card: #18142e;
+      --cyan: #00f0ff;
+      --pink: #ff007f;
+      --yellow: #ffd000;
+      --text: #f4f4f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1f1942 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.2rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--cyan), var(--pink), var(--yellow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 25px rgba(255, 0, 127, 0.35);
+    }
+
+    .subtitle {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      color: #b8b5d1;
+    }
+
+    .tip {
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      max-width: 600px;
+      width: 100%;
+      font-size: 0.88rem;
+      color: #d6faff;
+      margin-bottom: 1.8rem;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.1rem;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 1.2rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 0.25rem;
+      color: var(--yellow);
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: #b8b5d1;
+      margin-bottom: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-play {
+      background: linear-gradient(135deg, var(--pink), #b8005c);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255, 0, 127, 0.4);
+    }
+
+    .btn-dl {
+      background: rgba(0, 240, 255, 0.14);
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+    }
+
+    footer {
+      margin-top: auto;
+      padding-top: 2.5rem;
+      font-size: 0.8rem;
+      color: #6e6a8a;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>keine.gnade.games</h1>
+    <p class="subtitle">Chaos-Regeln &amp; Party-Skripte – 100 % offline spielbar</p>
+  </header>
+
+  <div class="tip">
+    💡 <strong>Instagram-Tipp:</strong> Falls Sound oder Download zicken, tippe oben rechts auf die <strong>drei Punkte (⋮)</strong> und wähle <em>„Im Browser öffnen“</em>.
+  </div>
+
+  <main class="grid">
+
+    <!-- SPIEL 1 -->
+    <div class="card">
+      <div class="card-title">🎲 Heul nicht rum!</div>
+      <div class="card-desc">Mensch ärgere dich nicht – Gnadenlose Chaos-Edition</div>
+      <div class="actions">
+        <a class="btn btn-play" href="Heul-nicht-rum.html">▶ Spielen</a>
+        <a class="btn btn-dl" href="Heul-nicht-rum.html" download="Heul-nicht-rum.html">⬇ Download</a>
+      </div>
+    </div>
+
+    <!-- SPIEL 2 -->
+    <div class="card">
+      <div class="card-title">💰 Straßenbaron</div>
+      <div class="card-desc">Monopoly &amp; Reise um die Welt – mit fiesen Ereignissen</div>
+      <div class="actions">
+        <a class="btn btn-play" href="https://keinegnadegames.github.io/gamechaos/Strassenbaron.html">▶ Spielen</a>
+        <a class="btn btn-dl" href="https://keinegnadegames.github.io/gamechaos/Strassenbaron.html" download="Strassenbaron.html">⬇ Download</a>
+      </div>
+    </div>
+
+    <!-- SPIEL 3 -->
+    <div class="card">
+      <div class="card-title">🐱 Katz &amp; Maus</div>
+      <div class="card-desc">Skip-Bo mit Spezialregeln &amp; Sabotage</div>
+      <div class="actions">
+        <a class="btn btn-play" href="Katz-und-Maus.html">▶ Spielen</a>
+        <a class="btn btn-dl" href="Katz-und-Maus.html" download="Katz-und-Maus.html">⬇ Download</a>
+      </div>
+    </div>
+
+    <!-- SPIEL 4 -->
+    <div class="card">
+      <div class="card-title">🃏 42 kommt raus / ChipRomme</div>
+      <div class="card-desc">Rommé &amp; Rummikub – wenn normale Regeln langweilig sind</div>
+      <div class="actions">
+        <a class="btn btn-play" href="ChipRomme.html">▶ Spielen</a>
+        <a class="btn btn-dl" href="ChipRomme.html" download="ChipRomme.html">⬇ Download</a>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    keine.gnade.games • Alle Skripte laufen komplett ohne Internet &amp; ohne Tracking
+  </footer>
+
+</body>
+</html>
