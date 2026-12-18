@@ -1,0 +1,1860 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="author" content="chiengwu">
+  <title>Skip-Bo 3D – Katz & Maus (16 Chaosregeln)</title>
+  <style>
+    :root {
+      --bg-felt: radial-gradient(circle at 50% 42%, #1d6b47 0%, #0f442c 60%, #072216 100%);
+      --gold: #f5c842;
+      --gold-dark: #b98916;
+      --panel: rgba(8, 22, 16, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --card-w: clamp(46px, 11.5vw, 72px);
+      --build-w: clamp(50px, 12.5vw, 78px);
+      --bot-w: clamp(28px, 7.2vw, 44px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: #072216;
+    }
+
+    /* 3D Hintergrund-Canvas */
+    #bg3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Haupt-Spielfeld */
+    #game-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        calc(6px + env(safe-area-inset-top, 0px))
+        calc(6px + env(safe-area-inset-right, 0px))
+        calc(6px + env(safe-area-inset-bottom, 0px))
+        calc(14px + env(safe-area-inset-left, 0px));
+      gap: clamp(4px, 0.8vh, 8px);
+      background: var(--bg-felt);
+    }
+
+    #game-ui.shake {
+      animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes screenShake {
+      10%, 90% { transform: translate3d(-3px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, -2px, 0); }
+      40%, 60% { transform: translate3d(6px, 2px, 0); }
+    }
+
+    /* Schwebender Status-Pill */
+    #status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: clamp(0.72rem, 2.2vw, 0.9rem);
+      font-weight: 700;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      align-self: center;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      flex-shrink: 0;
+    }
+    .chaos-pill {
+      background: rgba(168, 85, 247, 0.25);
+      border: 1px solid #c084fc;
+      color: #f3e8ff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.72em;
+    }
+
+    /* Linker Swipe-Tab & Side-Drawer */
+    #drawer-tab {
+      position: fixed;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 90;
+      width: 24px;
+      height: 68px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-left: none;
+      border-radius: 0 12px 12px 0;
+      color: var(--gold);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 3px 0 12px rgba(0,0,0,0.45);
+    }
+
+    #drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 110;
+      display: none;
+    }
+    #drawer-backdrop.open { display: block; }
+
+    #side-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(280px, 78vw);
+      z-index: 120;
+      background: linear-gradient(180deg, #0f172a 0%, #09131e 100%);
+      border-right: 1px solid rgba(245, 200, 66, 0.35);
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px;
+      transform: translateX(-105%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 8px 0 28px rgba(0,0,0,0.65);
+    }
+    #side-drawer.open { transform: translateX(0); }
+    #side-drawer h3 {
+      margin: 0 0 6px 0;
+      color: var(--gold);
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+    }
+    .drawer-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .drawer-btn:active { transform: scale(0.97); }
+    .drawer-btn.accent {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      border-color: #d8b4fe;
+    }
+    .drawer-btn.gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color: #111;
+      border-color: #fde68a;
+    }
+
+    /* Gegner-Bereich (Oben) */
+    #opponents-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: clamp(4px, 1vw, 10px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex: 0 0 auto;
+      min-height: clamp(102px, 21vh, 152px);
+      padding: 2px;
+      scrollbar-width: none;
+    }
+    #opponents-row::-webkit-scrollbar { display: none; }
+
+    .bot-box {
+      flex: 1 0 auto;
+      min-width: clamp(150px, 44vw, 240px);
+      max-width: 300px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+    .bot-box.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(245, 200, 66, 0.55);
+    }
+    .bot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(0.68rem, 2vw, 0.8rem);
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .bot-badge {
+      background: rgba(245,200,66,0.2);
+      color: #fde68a;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.85em;
+    }
+    .bot-piles-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .bot-discards {
+      display: flex;
+      gap: 2px;
+    }
+    .bot-hand-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-height: calc(var(--bot-w) * 1.45);
+      overflow: visible;
+    }
+
+    /* Mitte: Nachzieh- & 4 Baustapel */
+    #center-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2vw, 18px);
+      flex: 1 1 auto;
+      min-height: calc(var(--build-w) * 1.55);
+    }
+    #build-piles {
+      display: flex;
+      gap: clamp(6px, 1.5vw, 14px);
+    }
+    .pile-slot {
+      position: relative;
+      width: var(--build-w);
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      border: 2px dashed rgba(255,255,255,0.3);
+      background: rgba(0,0,0,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.75rem, 2.2vw, 1rem);
+      font-weight: 800;
+      color: rgba(255,255,255,0.4);
+      cursor: pointer;
+    }
+    .pile-slot.highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(245, 200, 66, 0.7);
+    }
+    .pile-slot.forbidden {
+      border-color: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+    }
+    .pile-count {
+      position: absolute;
+      bottom: -6px;
+      right: -5px;
+      background: #0f172a;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Eigener Bereich (Unten) */
+    #player-zone {
+      background: var(--panel);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    #player-zone.active {
+      border-color: #4ade80;
+      box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
+    }
+    .player-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .player-piles-group {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 1.4vw, 10px);
+    }
+    .player-hand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.4vw, 10px);
+      min-height: calc(var(--card-w) * 1.52);
+    }
+
+    /* Karten */
+    .card {
+      width: var(--card-w);
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .card.selected {
+      transform: translateY(-10px) scale(1.06);
+      box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0,0,0,0.6);
+      z-index: 10;
+    }
+    .card.build-card { width: var(--build-w); }
+    .card.bot-card { width: var(--bot-w); border-radius: 5px; }
+    .slot-small {
+      width: var(--bot-w);
+      aspect-ratio: 2 / 3;
+      border-radius: 5px;
+      border: 1.5px dashed rgba(255,255,255,0.25);
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.35);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .slot-player {
+      width: var(--card-w);
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      border: 2px dashed rgba(255,255,255,0.28);
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.4);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .slot-player.highlight {
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(245, 200, 66, 0.7);
+    }
+
+    /* Start-Overlay im Katz & Maus Stil */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 78, 56, 0.92), rgba(3, 12, 9, 0.98));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+    #start-overlay.hidden { display: none; }
+
+    #flying-cards-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .flying-card {
+      position: absolute;
+      width: 58px;
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      overflow: hidden;
+      opacity: 0.7;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.5);
+      animation: cardFloat linear infinite;
+    }
+    .flying-card img { width: 100%; height: 100%; display: block; }
+    @keyframes cardFloat {
+      0% { transform: translate3d(0, 110vh, 0) rotate(-18deg) rotateY(0deg); opacity: 0; }
+      15% { opacity: 0.78; }
+      85% { opacity: 0.78; }
+      100% { transform: translate3d(var(--drift, 50px), -25vh, 0) rotate(22deg) rotateY(360deg); opacity: 0; }
+    }
+
+    .start-card {
+      position: relative;
+      z-index: 2;
+      width: min(400px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(10, 26, 20, 0.92);
+      border: 1.5px solid rgba(245, 200, 66, 0.45);
+      border-radius: 20px;
+      padding: 18px 18px 20px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.7);
+    }
+    .smiley-stage {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .smiley-3d {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 32% 28%, #8dffb0 0%, #2fd474 42%, #138a46 82%, #0a572c 100%);
+      box-shadow: inset -8px -8px 14px rgba(0,40,18,0.45), inset 5px 6px 12px rgba(255,255,255,0.42), 0 12px 20px rgba(0,0,0,0.5);
+      animation: doubleBounce 2.6s cubic-bezier(0.28,0.84,0.42,1) infinite;
+    }
+    .smiley-3d::before, .smiley-3d::after {
+      content: "";
+      position: absolute;
+      top: 21px;
+      width: 9px;
+      height: 13px;
+      border-radius: 50%;
+      background: #091711;
+    }
+    .smiley-3d::before { left: 17px; }
+    .smiley-3d::after { right: 17px; }
+    .smiley-mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 15px;
+      width: 34px;
+      height: 16px;
+      transform: translateX(-50%);
+      border: 4px solid #091711;
+      border-top: 0;
+      border-radius: 0 0 34px 34px;
+    }
+    @keyframes doubleBounce {
+      0%, 100% { transform: translateY(0) scale(1,1); }
+      14% { transform: translateY(-18px) scale(0.95,1.06); }
+      28% { transform: translateY(0) scale(1.06,0.94); }
+      40% { transform: translateY(-11px) scale(0.97,1.03); }
+      54% { transform: translateY(0) scale(1,1); }
+    }
+
+    .start-card h1 {
+      margin: 4px 0 6px;
+      font-size: 1.65rem;
+      color: var(--gold);
+    }
+    .start-card p {
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+    .bot-selector {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bot-choice {
+      width: 52px;
+      height: 44px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.22);
+      color: #fff;
+      cursor: pointer;
+    }
+    .bot-choice.selected {
+      background: linear-gradient(180deg, #f5c842, #b98916);
+      color: #141004;
+      border-color: #fde68a;
+      box-shadow: 0 0 14px rgba(245,200,66,0.5);
+    }
+
+    .chaos-sliders {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .chaos-sliders label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e9d5ff;
+      margin-bottom: 3px;
+    }
+    .chaos-sliders input[type="range"] {
+      width: 100%;
+      margin: 0 0 8px;
+      accent-color: #a855f7;
+    }
+    .chaos-sliders .hint {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f5c842, #d97706);
+      color: #140f03;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 200, 66, 0.4);
+    }
+    .start-btn:active { transform: scale(0.97); }
+
+    /* Lila "CHAOS!" Stern Splash-Screen */
+    #splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #splash-overlay.show { display: flex; }
+    .splash-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: splashSpin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes splashSpin {
+      0% { transform: scale(0) rotate(-360deg); }
+      75% { transform: scale(1.22) rotate(12deg); }
+      100% { transform: scale(1.1) rotate(-4deg); }
+    }
+    .splash-bg {
+      width: clamp(240px, 78vw, 340px);
+      height: clamp(150px, 46vw, 220px);
+      background: #a855f7;
+      clip-path: polygon(
+        50% 0%, 65% 15%, 85% 5%, 80% 30%, 100% 35%,
+        85% 55%, 95% 75%, 70% 75%, 75% 100%, 55% 85%,
+        40% 100%, 35% 80%, 10% 90%, 20% 65%, 0% 50%,
+        15% 35%, 5% 15%, 30% 20%
+      );
+      filter: drop-shadow(0 0 14px #000);
+    }
+    .splash-text {
+      position: absolute;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: clamp(2.4rem, 10vw, 3.8rem);
+      font-weight: 900;
+      font-style: italic;
+      background: linear-gradient(180deg, #ffe600 0%, #ff6600 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 3px #000;
+      filter: drop-shadow(4px 4px 0 #000);
+    }
+
+    /* Chaos-Regel-Overlay mit 3D-Smiley-Canvas */
+    #chaos-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 310;
+      background: rgba(5, 10, 20, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    #chaos-overlay.show { display: flex; }
+    .chaos-card {
+      width: min(420px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1e1b4b, #0f172a);
+      border: 2px solid #c084fc;
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(168, 85, 247, 0.55);
+    }
+    #chaos-canvas {
+      width: 100%;
+      height: 180px;
+      display: block;
+      margin: 0 auto 8px;
+      border-radius: 12px;
+      background: radial-gradient(circle, rgba(168,85,247,0.22), rgba(0,0,0,0.45));
+    }
+    .chaos-card h2 {
+      margin: 4px 0 6px;
+      font-size: 1.35rem;
+      color: #fde047;
+    }
+    .chaos-card p {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+    .chaos-ok-btn {
+      padding: 10px 26px;
+      border: none;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 800;
+      background: #a855f7;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 320;
+    }
+  </style>
+</head>
+<body data-watermark="chiengwu">
+
+  <canvas id="bg3d"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Linker Wisch-Tab & Drawer -->
+  <button id="drawer-tab" aria-label="Menü öffnen">☰</button>
+  <div id="drawer-backdrop"></div>
+  <aside id="side-drawer">
+    <h3>⚡ Skip-Bo Chaos</h3>
+    <button class="drawer-btn gold" id="btn-new-game">↻ Neues Spiel / Setup</button>
+    <button class="drawer-btn accent" id="btn-test-chaos">🎲 Chaosregel testen</button>
+    <button class="drawer-btn" id="btn-toggle-music">🎵 Musik: An</button>
+    <button class="drawer-btn" id="btn-toggle-voice">🗣️ Sprachansage: An</button>
+    <button class="drawer-btn" id="btn-test-voice">🔊 Stimme testen</button>
+    <button class="drawer-btn" id="btn-close-drawer">✕ Menü schließen</button>
+  </aside>
+
+  <!-- Haupt-Spielfeld -->
+  <main id="game-ui">
+    <div id="status-bar">
+      <span id="turn-text">Du bist am Zug!</span>
+      <span class="chaos-pill" id="chaos-counter">Chaos in: 4</span>
+    </div>
+
+    <!-- Gegner-Bereich (Oben, alle Karten offen) -->
+    <section id="opponents-row" aria-label="Gegner"></section>
+
+    <!-- Mitte: Nachzieh- & 4 Baustapel -->
+    <section id="center-zone" aria-label="Baustapel">
+      <div class="pile-slot" id="draw-pile" title="Nachziehstapel">
+        <span id="draw-count">0</span>
+      </div>
+      <div id="build-piles"></div>
+    </section>
+
+    <!-- Eigener Bereich (Unten) -->
+    <section id="player-zone" aria-label="Dein Bereich">
+      <div class="player-top-row">
+        <div class="player-piles-group">
+          <div id="player-stock-slot" class="slot-player" title="Dein Spielerstapel"></div>
+          <div id="player-discards" class="player-piles-group"></div>
+        </div>
+        <div style="font-size:0.75rem; font-weight:800; color:#fde68a;" id="forbidden-badge"></div>
+      </div>
+      <div id="player-hand" class="player-hand-row"></div>
+    </section>
+  </main>
+
+  <!-- Start-Overlay -->
+  <div id="start-overlay">
+    <div id="flying-cards-layer"></div>
+    <div class="start-card">
+      <div class="smiley-stage">
+        <div class="smiley-3d"><div class="smiley-mouth"></div></div>
+      </div>
+      <h1>Skip-Bo 3D</h1>
+      <p>Katz & Maus Edition · Alle 16 Chaosregeln</p>
+
+      <div style="font-size:0.85rem; font-weight:700; margin-bottom:6px; color:#e2e8f0;">
+        Bot-Gegner wählen (1–4)
+      </div>
+      <div class="bot-selector" id="bot-selector">
+        <button class="bot-choice" data-bots="1">1</button>
+        <button class="bot-choice selected" data-bots="2">2</button>
+        <button class="bot-choice" data-bots="3">3</button>
+        <button class="bot-choice" data-bots="4">4</button>
+      </div>
+
+      <div class="chaos-sliders">
+        <label>Min. Züge bis Chaos: <span id="min-val">3</span></label>
+        <input type="range" id="chaos-min" min="1" max="15" value="3">
+        <label>Max. Züge bis Chaos: <span id="max-val">8</span></label>
+        <input type="range" id="chaos-max" min="1" max="15" value="8">
+        <div class="hint" id="chaos-hint">Alle 3–8 Züge buzzert eine Chaosregel rein.</div>
+      </div>
+
+      <button class="start-btn" id="btn-start-game">▶ Spiel starten</button>
+    </div>
+  </div>
+
+  <!-- Lila "CHAOS!" Stern-Splash -->
+  <div id="splash-overlay">
+    <div class="splash-box">
+      <div class="splash-bg"></div>
+      <div class="splash-text">CHAOS!</div>
+    </div>
+  </div>
+
+  <!-- Chaos-Regel-Overlay -->
+  <div id="chaos-overlay">
+    <div class="chaos-card" id="chaos-card-close">
+      <canvas id="chaos-canvas" width="380" height="180"></canvas>
+      <h2 id="chaos-title">CHAOS-REGEL</h2>
+      <p id="chaos-desc"></p>
+      <button class="chaos-ok-btn" id="btn-chaos-ok">OK / Weiter</button>
+    </div>
+  </div>
+
+  <script>
+    // unsichtbares Wasserzeichen: chiengwu
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // 1. KARTENTEXTUREN (Prozedural per Canvas)
+      // ============================================================
+      const cardTexCache = new Map();
+
+      function getCardImgSrc(val, faceDown = false) {
+        const key = faceDown ? "BACK" : String(val);
+        if (cardTexCache.has(key)) return cardTexCache.get(key);
+
+        const c = document.createElement("canvas");
+        c.width = 180;
+        c.height = 270;
+        const ctx = c.getContext("2d");
+
+        if (faceDown) {
+          // Schwarze Rückseite mit Katz & Maus Symbol
+          ctx.fillStyle = "#0a0a0c";
+          ctx.fillRect(0, 0, 180, 270);
+
+          // Doppelter Goldrahmen
+          ctx.strokeStyle = "#f5c842";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(10, 10, 160, 250);
+          ctx.strokeStyle = "rgba(245, 200, 66, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(18, 18, 144, 234);
+
+          // Subtiles Linienmuster im Hintergrund
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+          ctx.lineWidth = 1.5;
+          for (let y = 30; y < 250; y += 22) {
+            ctx.beginPath();
+            ctx.moveTo(22, y);
+            ctx.lineTo(158, y);
+            ctx.stroke();
+          }
+
+          // Zentrales Emblem (Kreis)
+          ctx.fillStyle = "#16161b";
+          ctx.beginPath();
+          ctx.arc(90, 128, 54, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#f5c842";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // Altes Katz & Maus Symbol
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "46px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.fillText("🐱", 68, 126);
+          ctx.font = "34px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.fillText("🐭", 114, 134);
+
+          // Schriftzug
+          ctx.fillStyle = "#f5c842";
+          ctx.font = "900 19px Impact, 'Arial Black', sans-serif";
+          ctx.fillText("KATZ & MAUS", 90, 208);
+
+          ctx.fillStyle = "rgba(245, 200, 66, 0.65)";
+          ctx.font = "700 10px sans-serif";
+          ctx.fillText("CHAOS EDITION", 90, 228);
+        } else if (val === 0) {
+          // Skip-Bo Joker Vorderseite mit 🃏
+          const g = ctx.createLinearGradient(0, 0, 180, 270);
+          g.addColorStop(0, "#ef4444");
+          g.addColorStop(0.33, "#f59e0b");
+          g.addColorStop(0.66, "#22c55e");
+          g.addColorStop(1, "#3b82f6");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 180, 270);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(8, 8, 164, 254);
+
+          // Kleiner Joker oben links & unten rechts
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.font = "28px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.fillText("🃏", 16, 16);
+
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          ctx.fillText("🃏", 164, 254);
+
+          // Großer 🃏 in der Mitte
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(0,0,0,0.45)";
+          ctx.shadowBlur = 10;
+          ctx.font = "112px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+          ctx.fillText("🃏", 90, 132);
+
+          // Kleiner "SKIP-BO"-Schriftzug darunter
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 22px Impact, sans-serif";
+          ctx.fillText("SKIP-BO", 90, 212);
+        } else {
+          let bg = "#2563eb"; // 1-4 Blau
+          if (val >= 5 && val <= 8) bg = "#16a34a"; // 5-8 Grün
+          else if (val >= 9) bg = "#dc2626"; // 9-12 Rot
+
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 180, 270);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(8, 8, 164, 254);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 32px sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(String(val), 18, 16);
+
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(String(val), 162, 254);
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "900 104px sans-serif";
+          ctx.shadowColor = "rgba(0,0,0,0.5)";
+          ctx.shadowBlur = 8;
+          ctx.fillText(String(val), 90, 138);
+        }
+
+        const url = c.toDataURL("image/png");
+        cardTexCache.set(key, url);
+        return url;
+      }
+
+      // Fliegende Karten im Start-Overlay
+      function initFlyingCards() {
+        const layer = document.getElementById("flying-cards-layer");
+        layer.innerHTML = "";
+        for (let i = 0; i < 14; i++) {
+          const el = document.createElement("div");
+          el.className = "flying-card";
+          const val = i % 5 === 0 ? 0 : (i % 12) + 1;
+          el.style.left = (Math.random() * 92) + "vw";
+          el.style.setProperty("--drift", ((Math.random() - 0.5) * 140) + "px");
+          el.style.animationDuration = (6 + Math.random() * 6) + "s";
+          el.style.animationDelay = (-Math.random() * 10) + "s";
+          const img = document.createElement("img");
+          img.src = getCardImgSrc(val, false);
+          el.appendChild(img);
+          layer.appendChild(el);
+        }
+      }
+
+      // ============================================================
+      // 2. AUDIO, MUSIK & SPRACHAUSGABE (Robust für Android)
+      // ============================================================
+      let audioCtx = null;
+      let musicEnabled = true;
+      let voiceEnabled = true;
+      let musicTimer = null;
+
+      function ensureCtx() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        } catch (_) {}
+        return audioCtx;
+      }
+
+      function playTone(freq, dur = 0.12, type = "sine", vol = 0.12) {
+        try {
+          const ctx = ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (_) {}
+      }
+
+      function playSirenAlarm(cb) {
+        try {
+          const ctx = ensureCtx();
+          if (!ctx) { if (cb) setTimeout(cb, 1200); return; }
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.linearRampToValueAtTime(950, now + 0.35);
+          osc.frequency.linearRampToValueAtTime(400, now + 0.7);
+          osc.frequency.linearRampToValueAtTime(950, now + 1.05);
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.15);
+        } catch (_) {}
+        if (cb) setTimeout(cb, 1180);
+      }
+
+      const melody = [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 349.2];
+      let mIdx = 0;
+      function startMusic() {
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = setInterval(() => {
+          if (!musicEnabled || document.hidden) return;
+          if (!state.started) return;
+          playTone(melody[mIdx % melody.length], 0.16, "triangle", 0.03);
+          mIdx++;
+        }, 520);
+      }
+
+      function normalizeSpeech(text) {
+        return String(text || "")
+          .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue")
+          .replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue")
+          .replace(/ß/g, "ss");
+      }
+
+      function speak(text, onEnd, rate = 1.05) {
+        if (!voiceEnabled || !("speechSynthesis" in window)) {
+          if (onEnd) setTimeout(onEnd, 300);
+          return;
+        }
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(normalizeSpeech(text));
+          u.lang = "de-DE";
+          u.rate = rate;
+          u.pitch = 1.05;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const deVoice =
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith("de") && /google|katja|marlene|anna|petra/i.test(v.name)) ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith("de"));
+          if (deVoice) u.voice = deVoice;
+          if (onEnd) {
+            let done = false;
+            const finish = () => { if (!done) { done = true; onEnd(); } };
+            u.onend = finish;
+            u.onerror = finish;
+            setTimeout(finish, Math.max(3000, text.length * 85));
+          }
+          window.speechSynthesis.speak(u);
+        } catch (_) {
+          if (onEnd) setTimeout(onEnd, 300);
+        }
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      // ============================================================
+      // 3. SPIELZUSTAND & LOGIK
+      // ============================================================
+      const state = {
+        started: false,
+        botCount: 2,
+        players: [], // index 0 = Du, 1..botCount = Bots
+        current: 0,
+        direction: 1, // 1 = Uhrzeigersinn, -1 = Gegen Uhrzeigersinn
+        reverseRounds: 0,
+        skipNext: false,
+        playAgain: false,
+        drawPile: [],
+        buildPiles: [[], [], [], []],
+        selected: null, // { zone: 'hand'|'stock'|'discard', index: number }
+        chaosMin: 3,
+        chaosMax: 8,
+        turnsToChaos: 4,
+        ruleDeck: [],
+        forbiddenNumber: null,
+        forbiddenPlayer: -1,
+        busy: false
+      };
+
+      function buildDeck() {
+        const deck = [];
+        for (let i = 0; i < 12; i++) {
+          for (let n = 1; n <= 12; n++) deck.push(n);
+        }
+        for (let j = 0; j < 18; j++) deck.push(0); // Skip-Bo Joker
+        return shuffle(deck);
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function drawCard() {
+        if (state.drawPile.length === 0) {
+          state.drawPile = buildDeck();
+        }
+        return state.drawPile.pop();
+      }
+
+      function refillHand(p) {
+        while (p.hand.length < 5) {
+          p.hand.push(drawCard());
+        }
+      }
+
+      function nextChaosInterval() {
+        const lo = Math.min(state.chaosMin, state.chaosMax);
+        const hi = Math.max(state.chaosMin, state.chaosMax);
+        return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+      }
+
+      function canPlayOnBuild(cardVal, pile) {
+        const need = pile.length + 1;
+        if (need > 12) return false;
+        if (state.forbiddenPlayer === state.current && state.forbiddenNumber === need && cardVal !== 0) {
+          return false;
+        }
+        // Skip-Bo (0) darf immer gespielt werden (auch Skip-Bo auf Skip-Bo)
+        return cardVal === 0 || cardVal === need;
+      }
+
+      function startGame() {
+        ensureCtx();
+        state.started = true;
+        state.direction = 1;
+        state.reverseRounds = 0;
+        state.skipNext = false;
+        state.playAgain = false;
+        state.forbiddenNumber = null;
+        state.forbiddenPlayer = -1;
+        state.selected = null;
+        state.busy = false;
+        state.drawPile = buildDeck();
+        state.buildPiles = [[], [], [], []];
+        state.ruleDeck = shuffle(Array.from({ length: 16 }, (_, i) => i + 1));
+        state.turnsToChaos = nextChaosInterval();
+
+        const stockSize = state.botCount + 1 <= 4 ? 20 : 15;
+        state.players = [];
+        for (let i = 0; i < state.botCount + 1; i++) {
+          const stock = [];
+          for (let s = 0; s < stockSize; s++) stock.push(drawCard());
+          const p = {
+            name: i === 0 ? "Du" : `Bot ${i}`,
+            isBot: i > 0,
+            stock,
+            discards: [[], [], [], []],
+            hand: []
+          };
+          refillHand(p);
+          state.players.push(p);
+        }
+        state.current = 0;
+
+        document.getElementById("start-overlay").classList.add("hidden");
+        startMusic();
+        renderAll();
+        speak("Spiel gestartet! Du bist am Zug.");
+      }
+
+      // ============================================================
+      // 4. RENDERING (Alle eigenen & gegnerischen Karten offen!)
+      // ============================================================
+      function makeCardEl(val, cls = "", faceDown = false) {
+        const el = document.createElement("div");
+        el.className = `card ${cls}`.trim();
+        const img = document.createElement("img");
+        img.src = getCardImgSrc(val, faceDown);
+        img.alt = faceDown ? "Verdeckt" : (val === 0 ? "Skip-Bo" : String(val));
+        el.appendChild(img);
+        return el;
+      }
+
+      function renderAll() {
+        if (!state.started) return;
+
+        // Status
+        const curP = state.players[state.current];
+        document.getElementById("turn-text").textContent =
+          `${curP.name} ${curP.isBot ? "ist am Zug" : "bist am Zug!"}` +
+          (state.direction === -1 ? " ↺" : "");
+        document.getElementById("chaos-counter").textContent = `Chaos in: ${state.turnsToChaos}`;
+
+        const fBadge = document.getElementById("forbidden-badge");
+        if (state.forbiddenNumber && state.forbiddenPlayer >= 0) {
+          fBadge.textContent = `🚫 ${state.players[state.forbiddenPlayer].name}: keine ${state.forbiddenNumber}`;
+        } else {
+          fBadge.textContent = "";
+        }
+
+        // Gegner (Oben)
+        const oppRow = document.getElementById("opponents-row");
+        oppRow.innerHTML = "";
+        for (let i = 1; i < state.players.length; i++) {
+          const b = state.players[i];
+          const box = document.createElement("div");
+          box.className = "bot-box" + (state.current === i ? " active" : "");
+
+          const hdr = document.createElement("div");
+          hdr.className = "bot-header";
+          hdr.innerHTML = `<span>🤖 ${b.name}</span><span class="bot-badge">Stapel: ${b.stock.length}</span>`;
+          box.appendChild(hdr);
+
+          const pRow = document.createElement("div");
+          pRow.className = "bot-piles-row";
+
+          // Offener Spielerstapel des Bots
+          if (b.stock.length > 0) {
+            const st = makeCardEl(b.stock[b.stock.length - 1], "bot-card", false);
+            pRow.appendChild(st);
+          } else {
+            const em = document.createElement("div");
+            em.className = "slot-small";
+            em.textContent = "✓";
+            pRow.appendChild(em);
+          }
+
+          // 4 offene Ablagestapel des Bots
+          const discWrap = document.createElement("div");
+          discWrap.className = "bot-discards";
+          for (let d = 0; d < 4; d++) {
+            const dp = b.discards[d];
+            if (dp.length > 0) {
+              const dc = makeCardEl(dp[dp.length - 1], "bot-card", false);
+              discWrap.appendChild(dc);
+            } else {
+              const sl = document.createElement("div");
+              sl.className = "slot-small";
+              sl.textContent = d + 1;
+              discWrap.appendChild(sl);
+            }
+          }
+          pRow.appendChild(discWrap);
+          box.appendChild(pRow);
+
+          // Alle Handkarten des Bots offen
+          const hRow = document.createElement("div");
+          hRow.className = "bot-hand-row";
+          b.hand.forEach(hv => {
+            hRow.appendChild(makeCardEl(hv, "bot-card", false));
+          });
+          box.appendChild(hRow);
+
+          oppRow.appendChild(box);
+        }
+
+        // Nachziehstapel
+        const drawEl = document.getElementById("draw-pile");
+        drawEl.innerHTML = "";
+        const backCard = makeCardEl(0, "build-card", true);
+        backCard.style.position = "absolute";
+        backCard.style.inset = "0";
+        drawEl.appendChild(backCard);
+        const dCnt = document.createElement("span");
+        dCnt.className = "pile-count";
+        dCnt.textContent = state.drawPile.length;
+        drawEl.appendChild(dCnt);
+
+        // 4 Baustapel
+        const bWrap = document.getElementById("build-piles");
+        bWrap.innerHTML = "";
+        const selVal = getSelectedValue();
+        for (let i = 0; i < 4; i++) {
+          const pile = state.buildPiles[i];
+          const slot = document.createElement("div");
+          slot.className = "pile-slot";
+          if (selVal !== null && state.current === 0 && canPlayOnBuild(selVal, pile)) {
+            slot.classList.add("highlight");
+          }
+          if (state.forbiddenPlayer === 0 && state.forbiddenNumber === pile.length + 1) {
+            slot.classList.add("forbidden");
+          }
+          if (pile.length > 0) {
+            const c = makeCardEl(pile[pile.length - 1], "build-card", false);
+            slot.appendChild(c);
+            const cnt = document.createElement("span");
+            cnt.className = "pile-count";
+            cnt.textContent = pile.length;
+            slot.appendChild(cnt);
+          } else {
+            slot.textContent = "1";
+          }
+          slot.onclick = () => onClickBuildPile(i);
+          bWrap.appendChild(slot);
+        }
+
+        // Eigener Bereich
+        const pZone = document.getElementById("player-zone");
+        pZone.classList.toggle("active", state.current === 0);
+        const me = state.players[0];
+
+        const stockSlot = document.getElementById("player-stock-slot");
+        stockSlot.innerHTML = "";
+        if (me.stock.length > 0) {
+          const topS = makeCardEl(me.stock[me.stock.length - 1], "", false);
+          if (state.selected && state.selected.zone === "stock") topS.classList.add("selected");
+          stockSlot.appendChild(topS);
+          const cnt = document.createElement("span");
+          cnt.className = "pile-count";
+          cnt.textContent = me.stock.length;
+          stockSlot.appendChild(cnt);
+        } else {
+          stockSlot.textContent = "WIN!";
+        }
+        stockSlot.onclick = () => {
+          if (state.current !== 0 || state.busy || me.stock.length === 0) return;
+          toggleSelect("stock", 0);
+        };
+
+        const discEl = document.getElementById("player-discards");
+        discEl.innerHTML = "";
+        for (let d = 0; d < 4; d++) {
+          const dp = me.discards[d];
+          const sl = document.createElement("div");
+          sl.className = "slot-player";
+          if (state.selected && state.selected.zone === "hand" && state.current === 0) {
+            sl.classList.add("highlight");
+          }
+          if (dp.length > 0) {
+            const c = makeCardEl(dp[dp.length - 1], "", false);
+            if (state.selected && state.selected.zone === "discard" && state.selected.index === d) {
+              c.classList.add("selected");
+            }
+            sl.appendChild(c);
+            const cnt = document.createElement("span");
+            cnt.className = "pile-count";
+            cnt.textContent = dp.length;
+            sl.appendChild(cnt);
+          } else {
+            sl.textContent = "H" + (d + 1);
+          }
+          sl.onclick = () => onClickPlayerDiscard(d);
+          discEl.appendChild(sl);
+        }
+
+        const handEl = document.getElementById("player-hand");
+        handEl.innerHTML = "";
+        me.hand.forEach((hv, idx) => {
+          const c = makeCardEl(hv, "", false);
+          if (state.selected && state.selected.zone === "hand" && state.selected.index === idx) {
+            c.classList.add("selected");
+          }
+          c.onclick = () => {
+            if (state.current !== 0 || state.busy) return;
+            toggleSelect("hand", idx);
+          };
+          handEl.appendChild(c);
+        });
+      }
+
+      function toggleSelect(zone, index) {
+        if (state.selected && state.selected.zone === zone && state.selected.index === index) {
+          state.selected = null;
+        } else {
+          state.selected = { zone, index };
+          playTone(520, 0.06, "sine", 0.07);
+        }
+        renderAll();
+      }
+
+      function getSelectedValue() {
+        if (!state.selected) return null;
+        const me = state.players[0];
+        if (state.selected.zone === "hand") return me.hand[state.selected.index] ?? null;
+        if (state.selected.zone === "stock") return me.stock[me.stock.length - 1] ?? null;
+        if (state.selected.zone === "discard") {
+          const dp = me.discards[state.selected.index];
+          return dp && dp.length > 0 ? dp[dp.length - 1] : null;
+        }
+        return null;
+      }
+
+      function popSelected() {
+        const me = state.players[0];
+        const s = state.selected;
+        state.selected = null;
+        if (s.zone === "hand") return me.hand.splice(s.index, 1)[0];
+        if (s.zone === "stock") return me.stock.pop();
+        if (s.zone === "discard") return me.discards[s.index].pop();
+        return null;
+      }
+
+      function onClickBuildPile(pileIdx) {
+        if (state.current !== 0 || state.busy || !state.selected) return;
+        const val = getSelectedValue();
+        const pile = state.buildPiles[pileIdx];
+        if (val === null || !canPlayOnBuild(val, pile)) {
+          playTone(180, 0.14, "sawtooth", 0.08);
+          return;
+        }
+        const played = popSelected();
+        pile.push(played);
+        playTone(680, 0.1, "triangle", 0.1);
+
+        if (pile.length === 12) {
+          state.buildPiles[pileIdx] = [];
+          fireConfetti();
+          speak("Baustapel voll!");
+        }
+        const me = state.players[0];
+        if (me.stock.length === 0) {
+          handleWin(0);
+          return;
+        }
+        // Offizielle Nachzieh-Regel: sofort nachziehen, wenn Hand komplett leer
+        if (me.hand.length === 0) {
+          refillHand(me);
+        }
+        renderAll();
+      }
+
+      function onClickPlayerDiscard(dIdx) {
+        if (state.current !== 0 || state.busy) return;
+        const me = state.players[0];
+        if (state.selected && state.selected.zone === "hand") {
+          const val = popSelected();
+          me.discards[dIdx].push(val);
+          playTone(420, 0.09, "sine", 0.08);
+          endTurn();
+        } else if (me.discards[dIdx].length > 0) {
+          toggleSelect("discard", dIdx);
+        }
+      }
+
+      function handleWin(winnerIdx) {
+        state.busy = true;
+        fireConfetti();
+        const name = state.players[winnerIdx].name;
+        const msg = winnerIdx === 0 ? "Herzlichen Glückwunsch, du hast gewonnen!" : `${name} hat gewonnen!`;
+        speak(msg);
+        showChaosOverlay("🏆 SPIEL ENDE", msg, 1, 6000);
+      }
+
+      function endTurn() {
+        state.selected = null;
+        if (state.forbiddenPlayer === state.current) {
+          state.forbiddenPlayer = -1;
+          state.forbiddenNumber = null;
+        }
+
+        // Chaos-Buzzer prüfen
+        state.turnsToChaos--;
+        const shouldTriggerChaos = state.turnsToChaos <= 0;
+        if (shouldTriggerChaos) {
+          state.turnsToChaos = nextChaosInterval();
+        }
+
+        const n = state.players.length;
+        if (state.playAgain) {
+          state.playAgain = false;
+        } else {
+          let step = state.direction;
+          if (state.skipNext) { step *= 2; state.skipNext = false; }
+          if (state.reverseRounds > 0) {
+            state.reverseRounds--;
+            if (state.reverseRounds === 0) state.direction = 1;
+          }
+          state.current = (state.current + step + n * 4) % n;
+        }
+
+        // Offizielle Nachzieh-Regel: zu Beginn des Zuges auffüllen
+        refillHand(state.players[state.current]);
+        renderAll();
+
+        if (shouldTriggerChaos) {
+          triggerChaosRule(() => continueAfterTurn());
+        } else {
+          continueAfterTurn();
+        }
+      }
+
+      function continueAfterTurn() {
+        const cur = state.players[state.current];
+        if (cur.isBot) {
+          speak(`${cur.name} ist am Zug.`);
+          state.busy = true;
+          setTimeout(() => runBotTurn(cur), 650);
+        } else {
+          state.busy = false;
+          speak("Du bist am Zug!");
+        }
+      }
+
+      function runBotTurn(bot) {
+        let moved = true;
+        let safety = 0;
+        while (moved && safety < 25) {
+          moved = false;
+          safety++;
+          // 1. Vom Spielerstapel
+          if (bot.stock.length > 0) {
+            const sv = bot.stock[bot.stock.length - 1];
+            const bIdx = state.buildPiles.findIndex(p => canPlayOnBuild(sv, p));
+            if (bIdx >= 0) {
+              bot.stock.pop();
+              state.buildPiles[bIdx].push(sv);
+              if (state.buildPiles[bIdx].length === 12) state.buildPiles[bIdx] = [];
+              if (bot.stock.length === 0) { renderAll(); handleWin(state.current); return; }
+              moved = true;
+              continue;
+            }
+          }
+          // 2. Von der Hand
+          for (let h = 0; h < bot.hand.length; h++) {
+            const hv = bot.hand[h];
+            const bIdx = state.buildPiles.findIndex(p => canPlayOnBuild(hv, p));
+            if (bIdx >= 0) {
+              bot.hand.splice(h, 1);
+              state.buildPiles[bIdx].push(hv);
+              if (state.buildPiles[bIdx].length === 12) state.buildPiles[bIdx] = [];
+              if (bot.hand.length === 0) refillHand(bot);
+              moved = true;
+              break;
+            }
+          }
+          if (moved) continue;
+          // 3. Von Hilfsstapeln
+          for (let d = 0; d < 4; d++) {
+            const dp = bot.discards[d];
+            if (dp.length === 0) continue;
+            const dv = dp[dp.length - 1];
+            const bIdx = state.buildPiles.findIndex(p => canPlayOnBuild(dv, p));
+            if (bIdx >= 0) {
+              dp.pop();
+              state.buildPiles[bIdx].push(dv);
+              if (state.buildPiles[bIdx].length === 12) state.buildPiles[bIdx] = [];
+              moved = true;
+              break;
+            }
+          }
+        }
+        // 1 Karte auf Hilfsstapel ablegen
+        if (bot.hand.length > 0) {
+          const dIdx = bot.discards.findIndex(dp => dp.length === 0);
+          const target = dIdx >= 0 ? dIdx : Math.floor(Math.random() * 4);
+          bot.discards[target].push(bot.hand.pop());
+        }
+        renderAll();
+        setTimeout(() => endTurn(), 450);
+      }
+
+      // ============================================================
+      // 5. ALLE 16 ECHTEN CHAOSREGELN AUS KATZ & MAUS
+      // ============================================================
+      function triggerChaosRule(afterCallback) {
+        if (state.ruleDeck.length === 0) {
+          state.ruleDeck = shuffle(Array.from({ length: 16 }, (_, i) => i + 1));
+        }
+        const r = state.ruleDeck.shift();
+        const n = state.players.length;
+        const pCur = state.players[state.current];
+        const otherIdx = (state.current + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n;
+        const pOther = state.players[otherIdx];
+        const aIdx = Math.floor(Math.random() * n);
+        let bIdx = Math.floor(Math.random() * n);
+        if (n > 1 && bIdx === aIdx) bIdx = (aIdx + 1) % n;
+        const stackRight = Math.floor(Math.random() * 4) + 1;
+        const forbNum = Math.floor(Math.random() * 12) + 1;
+
+        let text = "";
+        switch (r) {
+          case 1:
+            state.skipNext = true;
+            text = "Nächster Spieler setzt aus!";
+            break;
+          case 2:
+            state.players.forEach(p => {
+              if (p.stock.length > 1) p.stock.unshift(p.stock.pop());
+            });
+            text = "Alle Spieler legen die oberste Karte vom Spielerstapel nach unten und decken neu auf!";
+            break;
+          case 3:
+            state.playAgain = true;
+            text = `${pCur.name} spielt nach dem Ablegen nochmal!`;
+            break;
+          case 4:
+            if (pCur.stock.length && pOther.stock.length) {
+              const t = pCur.stock.pop();
+              pCur.stock.push(pOther.stock.pop());
+              pOther.stock.push(t);
+            }
+            text = `${pCur.name} und ${pOther.name} tauschen die oberste Karte des Spielerstapels!`;
+            break;
+          case 5:
+            pCur.hand = [];
+            refillHand(pCur);
+            text = `${pCur.name} legt alle Handkarten ab und zieht 5 neue!`;
+            break;
+          case 6: {
+            const hands = state.players.map(p => p.hand);
+            for (let i = 0; i < n; i++) state.players[(i + 1) % n].hand = hands[i];
+            text = "Alle Spieler tauschen ihre Handkarten im Uhrzeigersinn!";
+            break;
+          }
+          case 7: {
+            const stocks = state.players.map(p => p.stock);
+            for (let i = 0; i < n; i++) state.players[(i + 1) % n].stock = stocks[i];
+            text = "Alle Spieler tauschen ihre Spielerstapel im Uhrzeigersinn!";
+            break;
+          }
+          case 8:
+            state.players.forEach(p => { p.hand = p.hand.filter(v => v !== 0); refillHand(p); });
+            text = "Alle Spieler legen sofort alle Joker aus der Hand weg!";
+            break;
+          case 9:
+            state.players.forEach(p => { p.discards[4 - stackRight] = []; });
+            text = `Alle Spieler legen ihren ${stackRight}. Hilfsstapel von rechts weg!`;
+            break;
+          case 10:
+            pOther.hand = [];
+            refillHand(pOther);
+            text = `${pOther.name} zieht komplett neue Handkarten!`;
+            break;
+          case 11:
+            pOther.stock.push(drawCard(), drawCard());
+            text = `${pOther.name} zieht 2 Karten vom Kartenstock auf seinen Spielerstapel!`;
+            break;
+          case 12:
+            state.forbiddenPlayer = state.current;
+            state.forbiddenNumber = forbNum;
+            text = `${pCur.name} darf keine ${forbNum} auf die Baustapel legen!`;
+            break;
+          case 13: {
+            const tmp = state.players[aIdx].stock;
+            state.players[aIdx].stock = state.players[bIdx].stock;
+            state.players[bIdx].stock = tmp;
+            text = `${state.players[aIdx].name} und ${state.players[bIdx].name} tauschen ihre Spielerstapel!`;
+            break;
+          }
+          case 14: {
+            const stolen = [];
+            pOther.discards.forEach(dp => { while (dp.length && stolen.length < 3) stolen.push(dp.pop()); });
+            pCur.hand.push(...stolen);
+            text = `${pCur.name} bedient sich an den Hilfsstapeln von ${pOther.name}! Freie Auswahl!`;
+            break;
+          }
+          case 15: {
+            const idx = state.buildPiles.findIndex(p => p.length > 0);
+            if (idx >= 0) state.buildPiles[idx] = [];
+            text = `${pOther.name} nimmt sofort einen Baustapel aus dem Spiel!`;
+            break;
+          }
+          case 16:
+            state.direction = -1;
+            state.reverseRounds = n;
+            text = "Es wird eine ganze Runde gegen den Uhrzeigersinn gespielt!";
+            break;
+        }
+
+        const ui = document.getElementById("game-ui");
+        ui.classList.remove("shake");
+        void ui.offsetWidth;
+        ui.classList.add("shake");
+
+        const splash = document.getElementById("splash-overlay");
+        splash.classList.add("show");
+        playSirenAlarm(() => {
+          splash.classList.remove("show");
+          renderAll();
+          showChaosOverlay(`⚡ CHAOS-REGEL #${r}`, text, r, 4800, afterCallback);
+          speak("Achtung Chaosregel! " + text);
+        });
+      }
+
+      let chaosTimer = null;
+      let chaosCallback = null;
+      let smileyAnimId = null;
+
+      function showChaosOverlay(title, desc, ruleIdx, autoMs = 4800, cb = null) {
+        chaosCallback = cb;
+        document.getElementById("chaos-title").textContent = title;
+        document.getElementById("chaos-desc").textContent = desc;
+        document.getElementById("chaos-overlay").classList.add("show");
+        startSmileyCanvas(ruleIdx);
+        if (chaosTimer) clearTimeout(chaosTimer);
+        chaosTimer = setTimeout(closeChaosOverlay, autoMs);
+      }
+
+      function closeChaosOverlay() {
+        if (chaosTimer) { clearTimeout(chaosTimer); chaosTimer = null; }
+        if (smileyAnimId) { cancelAnimationFrame(smileyAnimId); smileyAnimId = null; }
+        document.getElementById("chaos-overlay").classList.remove("show");
+        const cb = chaosCallback;
+        chaosCallback = null;
+        if (cb) cb();
+      }
+
+      function startSmileyCanvas(ruleIdx) {
+        const c = document.getElementById("chaos-canvas");
+        const ctx = c.getContext("2d");
+        const sadRules = [1, 4, 5, 8, 9, 10, 11, 12, 13];
+        const isSad = sadRules.includes(ruleIdx);
+        const start = performance.now();
+
+        function draw(now) {
+          const t = (now - start) * 0.004;
+          ctx.clearRect(0, 0, c.width, c.height);
+          const cx = c.width / 2;
+          const cy = c.height / 2 + Math.sin(t * 2) * 8;
+
+          // 3D-Smiley-Kopf
+          const g = ctx.createRadialGradient(cx - 20, cy - 22, 8, cx, cy, 56);
+          g.addColorStop(0, isSad ? "#fca5a5" : "#86efac");
+          g.addColorStop(0.55, isSad ? "#ef4444" : "#22c55e");
+          g.addColorStop(1, isSad ? "#7f1d1d" : "#14532d");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Augen
+          ctx.fillStyle = "#091711";
+          ctx.beginPath(); ctx.ellipse(cx - 18, cy - 12, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 18, cy - 12, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Mund
+          ctx.strokeStyle = "#091711";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          if (isSad) ctx.arc(cx, cy + 28, 22, Math.PI * 1.15, Math.PI * 1.85);
+          else ctx.arc(cx, cy + 8, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+
+          // Spezial-Deko
+          if (ruleIdx === 1) {
+            ctx.strokeStyle = "#ff2222";
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(cx - 48, cy - 48); ctx.lineTo(cx + 48, cy + 48);
+            ctx.moveTo(cx + 48, cy - 48); ctx.lineTo(cx - 48, cy + 48);
+            ctx.stroke();
+          } else if (ruleIdx === 16) {
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(cx + 95, cy, 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx + 95, cy);
+            ctx.lineTo(cx + 95 + Math.cos(-t * 2) * 26, cy + Math.sin(-t * 2) * 26);
+            ctx.stroke();
+          }
+
+          // Tränen bei traurigen Regeln
+          if (isSad) {
+            ctx.fillStyle = "#38bdf8";
+            const ty = (t * 22) % 36;
+            ctx.beginPath(); ctx.arc(cx - 24, cy + 2 + ty, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 24, cy + 2 + ty, 5, 0, Math.PI * 2); ctx.fill();
+          }
+
+          smileyAnimId = requestAnimationFrame(draw);
+        }
+        smileyAnimId = requestAnimationFrame(draw);
+      }
+
+      // Konfetti
+      function fireConfetti() {
+        const c = document.getElementById("confetti-canvas");
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
+        const ctx = c.getContext("2d");
+        const parts = Array.from({ length: 65 }, () => ({
+          x: c.width / 2,
+          y: c.height / 2,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.8) * 14,
+          col: ["#f5c842", "#ef4444", "#22c55e", "#3b82f6", "#a855f7"][Math.floor(Math.random() * 5)],
+          sz: 6 + Math.random() * 6
+        }));
+        let frames = 0;
+        function tick() {
+          ctx.clearRect(0, 0, c.width, c.height);
+          parts.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.35;
+            ctx.fillStyle = p.col;
+            ctx.fillRect(p.x, p.y, p.sz, p.sz);
+          });
+          if (++frames < 65) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, c.width, c.height);
+        }
+        tick();
+      }
+
+      // ============================================================
+      // 6. UI-EVENTS, SLIDER & SWIPE-DRAWER
+      // ============================================================
+      const drawer = document.getElementById("side-drawer");
+      const backdrop = document.getElementById("drawer-backdrop");
+      const openDrawer = () => { drawer.classList.add("open"); backdrop.classList.add("open"); };
+      const closeDrawer = () => { drawer.classList.remove("open"); backdrop.classList.remove("open"); };
+
+      document.getElementById("drawer-tab").onclick = openDrawer;
+      document.getElementById("btn-close-drawer").onclick = closeDrawer;
+      backdrop.onclick = closeDrawer;
+
+      // Edge-Swipe von links nach rechts
+      let touchStartX = null;
+      document.addEventListener("touchstart", e => {
+        if (e.touches[0].clientX < 28) touchStartX = e.touches[0].clientX;
+        else touchStartX = null;
+      }, { passive: true });
+      document.addEventListener("touchmove", e => {
+        if (touchStartX !== null && e.touches[0].clientX - touchStartX > 50) {
+          openDrawer();
+          touchStartX = null;
+        }
+      }, { passive: true });
+
+      document.getElementById("btn-new-game").onclick = () => {
+        closeDrawer();
+        document.getElementById("start-overlay").classList.remove("hidden");
+      };
+      document.getElementById("btn-test-chaos").onclick = () => {
+        closeDrawer();
+        if (state.started) triggerChaosRule(() => {});
+      };
+      document.getElementById("btn-toggle-music").onclick = e => {
+        musicEnabled = !musicEnabled;
+        e.currentTarget.textContent = musicEnabled ? "🎵 Musik: An" : "🔇 Musik: Aus";
+      };
+      document.getElementById("btn-toggle-voice").onclick = e => {
+        voiceEnabled = !voiceEnabled;
+        e.currentTarget.textContent = voiceEnabled ? "🗣️ Sprachansage: An" : "🙊 Sprachansage: Aus";
+      };
+      document.getElementById("btn-test-voice").onclick = () => {
+        ensureCtx();
+        speak("Test erfolgreich! Die deutsche Sprachausgabe funktioniert.");
+      };
+      document.getElementById("btn-chaos-ok").onclick = closeChaosOverlay;
+      document.getElementById("chaos-card-close").onclick = e => {
+        if (e.target.id === "btn-chaos-ok") return;
+        closeChaosOverlay();
+      };
+
+      // Bot-Auswahl
+      document.querySelectorAll(".bot-choice").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".bot-choice").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          state.botCount = parseInt(btn.dataset.bots, 10);
+        };
+      });
+
+      // Gekoppelte Chaos-Slider
+      const minEl = document.getElementById("chaos-min");
+      const maxEl = document.getElementById("chaos-max");
+      function syncSliders(changed) {
+        let mi = parseInt(minEl.value, 10);
+        let ma = parseInt(maxEl.value, 10);
+        if (changed === "min" && mi > ma) { ma = mi; maxEl.value = ma; }
+        if (changed === "max" && ma < mi) { mi = ma; minEl.value = mi; }
+        state.chaosMin = mi;
+        state.chaosMax = ma;
+        document.getElementById("min-val").textContent = mi;
+        document.getElementById("max-val").textContent = ma;
+        document.getElementById("chaos-hint").textContent = `Alle ${mi}–${ma} Züge buzzert eine Chaosregel rein.`;
+      }
+      minEl.oninput = () => syncSliders("min");
+      maxEl.oninput = () => syncSliders("max");
+
+      document.getElementById("btn-start-game").onclick = startGame;
+
+      initFlyingCards();
+    })();
+  </script>
+</body>
+</html>
