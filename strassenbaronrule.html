@@ -1,0 +1,3195 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!-- Watermark: chiengwu -->
+  <title>Strassen-Baron</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #000033;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      text-align: center;
+      width: 90%;
+      max-width: 600px;
+      max-height: 95dvh;
+      position: relative;
+      z-index: 10;
+      display: none;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    /* Intro Overlay styling */
+    #intro-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: clamp(10px, 4vh, 30px) 20px;
+      box-sizing: border-box;
+      background: radial-gradient(circle at center, #000044 0%, #000011 100%);
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+
+    #intro-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #introCanvasContainer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .intro-title-box {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-top: 10px;
+      max-width: 90vw;
+    }
+
+    .intro-title-box h1 {
+      font-size: clamp(2.2rem, 8vw, 3.8rem);
+      margin: 0;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      background: linear-gradient(180deg, #ffcc00 0%, #ff6600 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 1.5px #000;
+      filter: drop-shadow(0 0 15px rgba(255, 153, 0, 0.8));
+      letter-spacing: 2px;
+    }
+
+    .intro-title-box p {
+      font-size: clamp(0.9rem, 3.5vw, 1.2rem);
+      color: #00fff5;
+      margin-top: 8px;
+      font-weight: bold;
+      text-shadow: 0 2px 4px #000;
+    }
+
+    .intro-btn-container {
+      position: relative;
+      z-index: 2;
+      margin-bottom: clamp(10px, 3vh, 30px);
+    }
+
+    .btn-start-intro {
+      padding: clamp(12px, 2.5vh, 18px) clamp(32px, 8vw, 54px);
+      font-size: clamp(1.2rem, 4vw, 1.6rem);
+      background: linear-gradient(135deg, #00fff5 0%, #0088ff 100%);
+      border: 3px solid #ffffff;
+      border-radius: 50px;
+      cursor: pointer;
+      font-weight: 900;
+      color: #000;
+      box-shadow: 0 0 25px rgba(0, 255, 245, 0.8), inset 0 2px 5px #fff;
+      transition: transform 0.2s, box-shadow 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    .btn-start-intro:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 35px rgba(0, 255, 245, 1), inset 0 2px 8px #fff;
+    }
+
+    .btn-start-intro:active {
+      transform: scale(0.95);
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      margin-bottom: 15px;
+      color: #ff9900;
+      text-shadow: 0 0 10px rgba(255, 153, 0, 0.5);
+    }
+
+    h2 {
+      font-size: clamp(1.2rem, 4vw, 1.5rem);
+      margin-bottom: 15px;
+      color: #00fff5;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-size: 1rem;
+      background-color: #00fff5;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #000;
+      margin-top: 15px;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 4px 10px rgba(0, 255, 245, 0.3);
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-test {
+      background-color: #ffcc00;
+      color: #000;
+      margin-bottom: 15px;
+      box-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+    }
+
+    input[type="number"], input[type="text"], select {
+      padding: 10px;
+      font-size: 1.1rem;
+      border-radius: 5px;
+      border: none;
+      margin: 8px;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    select {
+      background-color: #16213e;
+      color: #00fff5;
+      border: 1px solid #0f3460;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 80px;
+    }
+
+    .player-names-container {
+      max-height: 35dvh;
+      overflow-y: auto;
+      background: #16213e;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0;
+      border: 1px solid #0f3460;
+    }
+
+    .player-name-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .player-name-row label {
+      font-weight: bold;
+      color: #00fff5;
+      margin-right: 10px;
+      width: 90px;
+      text-align: right;
+    }
+
+    .slider-container {
+      background: #16213e;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0 20px 0;
+      text-align: left;
+      border: 1px solid #0f3460;
+    }
+
+    .slider-group {
+      margin-bottom: 15px;
+    }
+
+    .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #00fff5;
+    }
+
+    .slider-group input[type="range"] {
+      width: 100%;
+      height: 8px;
+      border-radius: 5px;
+      background: #0f3460;
+      outline: none;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    .slider-value {
+      float: right;
+      color: #fff;
+    }
+
+    .buzzer-base {
+      width: min(240px, 55vw);
+      height: min(240px, 55vw);
+      background: #222;
+      border-radius: 50%;
+      margin: 20px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.7);
+      border: 4px solid #111;
+    }
+
+    .buzzer {
+      -webkit-tap-highlight-color: transparent;
+      width: min(200px, 46vw);
+      height: min(200px, 46vw);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff8888 0%, #ff0000 40%, #a60000 75%, #5e0000 100%);
+      border: 4px solid #800000;
+      box-shadow: 
+        inset -10px -10px 20px rgba(0, 0, 0, 0.6),
+        0 18px 0 #5a0000,
+        0 25px 20px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: clamp(1.2rem, 4vw, 1.6rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      user-select: none;
+      transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .buzzer.pressed {
+      transform: translateY(14px);
+      box-shadow: 
+        inset -5px -5px 15px rgba(0, 0, 0, 0.6),
+        0 4px 0 #5a0000,
+        0 8px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    #splash-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 999;
+      transition: opacity 0.2s ease;
+    }
+
+    #splash-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .splash-box {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform: scale(0) rotate(-180deg);
+    }
+
+    #splash-overlay.show .splash-box {
+      animation: splashSpin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes splashSpin {
+      0% { transform: scale(0) rotate(-360deg); }
+      70% { transform: scale(1.3) rotate(15deg); }
+      100% { transform: scale(1.2) rotate(-5deg); }
+    }
+
+    .splash-bg {
+      position: absolute;
+      width: clamp(260px, 75vw, 340px);
+      height: clamp(170px, 50vw, 220px);
+      background: #22cc44;
+      clip-path: polygon(
+        50% 0%, 65% 15%, 85% 5%, 80% 30%, 100% 35%, 
+        85% 55%, 95% 75%, 70% 75%, 75% 100%, 55% 85%, 
+        40% 100%, 35% 80%, 10% 90%, 20% 65%, 0% 50%, 
+        15% 35%, 5% 15%, 30% 20%
+      );
+      filter: drop-shadow(0 0 10px #000);
+      z-index: 1;
+    }
+
+    .splash-text {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(2.8rem, 9vw, 3.8rem);
+      font-weight: 900;
+      font-style: italic;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      background: linear-gradient(180deg, #ffe600 0%, #ff6600 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 2px #000;
+      filter: drop-shadow(4px 4px 0px #000);
+      letter-spacing: 2px;
+    }
+
+    /* Invisible Watermark chiengwu in CSS via Zero-Width Characters */
+    .splash-text::after {
+      content: "\200B\200C\200Dchiengwu";
+      display: inline;
+      font-size: 0;
+      color: transparent;
+      pointer-events: none;
+    }
+
+    #smiley-3d-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 998;
+      transition: opacity 0.2s ease;
+    }
+
+    #smiley-3d-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* OVERLAY FÜR STRASSEN / SEHENSWÜRDIGKEITEN OBEN IM BILDSCHIRM */
+    #street-display-overlay {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      z-index: 1000;
+      background: linear-gradient(135deg, #ffcc00 0%, #ff6600 100%);
+      color: #000;
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 20px rgba(255, 153, 0, 0.9), inset 0 2px 4px #ffffff;
+      font-size: clamp(1.2rem, 4.5vw, 2.0rem);
+      font-weight: 900;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+      max-width: 90vw;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #street-display-overlay.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #threeCanvasContainer {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- EIGENSTÄNDIGER INTRO-BILDSCHIRM -->
+  <div id="intro-screen">
+    <div id="introCanvasContainer"></div>
+    <div class="intro-title-box">
+      <h1>STRASSEN-BARON</h1>
+      <p>Das ultimative Immobilien-Chaos</p>
+    </div>
+    <div class="intro-btn-container">
+      <button class="btn-start-intro" onclick="startSetupFromIntro()">START</button>
+    </div>
+  </div>
+
+  <div id="app" data-watermark="chiengwu"></div>
+
+  <!-- OVERLAY FÜR STRASSEN- UND SEHENSWÜRDIGKEITEN-NAME OBEN -->
+  <div id="street-display-overlay"></div>
+
+  <div id="splash-overlay">
+    <div class="splash-box">
+      <div class="splash-bg"></div>
+      <div class="splash-text" id="splash-title">CHAOS!</div>
+    </div>
+  </div>
+
+  <div id="smiley-3d-overlay">
+    <div id="threeCanvasContainer"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Hidden JS Watermark
+    Object.defineProperty(window, '_watermark', { value: 'chiengwu', enumerable: false, writable: false });
+
+    function getViewportSize() {
+      return {
+        width: window.innerWidth,
+        height: window.innerHeight
+      };
+    }
+
+    // =========================================================================
+    // ZENTRALE SMILEY-FACTORY
+    // =========================================================================
+
+    const SMILEY_GEOS = {
+      head: new THREE.SphereGeometry(2, 32, 32),
+      eye: new THREE.SphereGeometry(1, 16, 16).scale(0.55, 0.8, 0.25),
+      pupil: new THREE.SphereGeometry(0.5, 16, 16).scale(0.5, 0.75, 0.2),
+      highlight: new THREE.SphereGeometry(0.12, 12, 12),
+      tear: new THREE.SphereGeometry(0.18, 12, 12).scale(1.4, 0.8, 0.8)
+    };
+
+    const SMILEY_MATS = {
+      whiteEye: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 120 }),
+      pupil: new THREE.MeshPhongMaterial({ color: 0x050505, shininess: 200 }),
+      highlight: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      mouthInner: new THREE.MeshBasicMaterial({ color: 0x330000 }),
+      teeth: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      tear: new THREE.MeshPhongMaterial({ color: 0x00dfff, shininess: 200, transparent: true, opacity: 0.9 }),
+      outlineHappy: new THREE.MeshStandardMaterial({ color: 0x112211, roughness: 0.5 }),
+      outlineSad: new THREE.MeshStandardMaterial({ color: 0x221111, roughness: 0.5 }),
+      sunglasses: new THREE.MeshPhongMaterial({ color: 0x111111, shininess: 300, roughness: 0.1 }),
+      sunglassesFrame: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.8 })
+    };
+
+    const headMaterialCache = new Map();
+
+    function getHeadMaterial(colorHex) {
+      if (!headMaterialCache.has(colorHex)) {
+        headMaterialCache.set(colorHex, new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.1
+        }));
+      }
+      return headMaterialCache.get(colorHex);
+    }
+
+    function buildEyeTemplate(xPos) {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.add(new THREE.Mesh(SMILEY_GEOS.eye, SMILEY_MATS.whiteEye));
+
+      const pupil = new THREE.Mesh(SMILEY_GEOS.pupil, SMILEY_MATS.pupil);
+      pupil.position.set(0, 0, 0.18);
+      eyeGroup.add(pupil);
+
+      const highlight = new THREE.Mesh(SMILEY_GEOS.highlight, SMILEY_MATS.highlight);
+      highlight.position.set(0.12, 0.2, 0.28);
+      eyeGroup.add(highlight);
+
+      eyeGroup.position.set(xPos, 0.4, 1.7);
+      eyeGroup.rotation.y = xPos * 0.15;
+      eyeGroup.rotation.x = 0.05;
+      return eyeGroup;
+    }
+
+    const LEFT_EYE_TEMPLATE = buildEyeTemplate(-0.85);
+    const RIGHT_EYE_TEMPLATE = buildEyeTemplate(0.85);
+
+    const smileShape = new THREE.Shape();
+    smileShape.moveTo(-1.0, -0.2);
+    smileShape.quadraticCurveTo(0, -1.5, 1.0, -0.2);
+    smileShape.quadraticCurveTo(0, -0.5, -1.0, -0.2);
+
+    const teethShape = new THREE.Shape();
+    teethShape.moveTo(-0.85, -0.22);
+    teethShape.quadraticCurveTo(0, -0.7, 0.85, -0.22);
+    teethShape.quadraticCurveTo(0, -0.4, -0.85, -0.22);
+
+    const happyMouthGeo = new THREE.ShapeGeometry(smileShape);
+    const teethGeo = new THREE.ShapeGeometry(teethShape);
+
+    const smileOutlineCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.05, -0.15, 1.78),
+      new THREE.Vector3(-0.4, -1.5, 1.88),
+      new THREE.Vector3(0.4, -1.5, 1.88),
+      new THREE.Vector3(1.05, -0.15, 1.78)
+    );
+    const happyOutlineGeo = new THREE.TubeGeometry(smileOutlineCurve, 24, 0.08, 12, false);
+
+    const sadOutlineCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.0, -1.15, 1.72),
+      new THREE.Vector3(-0.4, -0.3, 1.88),
+      new THREE.Vector3(0.4, -0.9, 1.88),
+      new THREE.Vector3(1.0, -1.15, 1.72)
+    );
+    const sadOutlineGeo = new THREE.TubeGeometry(sadOutlineCurve, 24, 0.09, 12, false);
+
+    function createSunglassesMesh() {
+      const glassesGrp = new THREE.Group();
+      
+      const lensGeo = new THREE.BoxGeometry(1.05, 0.75, 0.12);
+      const leftLens = new THREE.Mesh(lensGeo, SMILEY_MATS.sunglasses);
+      leftLens.position.set(-0.8, 0, 0);
+      const rightLens = new THREE.Mesh(lensGeo, SMILEY_MATS.sunglasses);
+      rightLens.position.set(0.8, 0, 0);
+
+      const bridgeGeo = new THREE.BoxGeometry(0.6, 0.1, 0.1);
+      const bridge = new THREE.Mesh(bridgeGeo, SMILEY_MATS.sunglassesFrame);
+      bridge.position.set(0, 0.25, 0);
+
+      const frameTopGeo = new THREE.BoxGeometry(2.8, 0.12, 0.12);
+      const frameTop = new THREE.Mesh(frameTopGeo, SMILEY_MATS.sunglassesFrame);
+      frameTop.position.set(0, 0.38, 0.02);
+
+      glassesGrp.add(leftLens, rightLens, bridge, frameTop);
+      glassesGrp.position.set(0, 0.35, 1.95);
+      return glassesGrp;
+    }
+
+    function create3DSmiley(colorHex, isSad = false, withSunglasses = false) {
+      const smileyGroup = new THREE.Group();
+
+      const headMesh = new THREE.Mesh(SMILEY_GEOS.head, getHeadMaterial(colorHex));
+      headMesh.castShadow = true;
+      headMesh.receiveShadow = true;
+      smileyGroup.add(headMesh);
+
+      smileyGroup.add(LEFT_EYE_TEMPLATE.clone(), RIGHT_EYE_TEMPLATE.clone());
+
+      if (withSunglasses) {
+        const glasses = createSunglassesMesh();
+        smileyGroup.add(glasses);
+      }
+
+      const happyGroup = new THREE.Group();
+      const happyMouthMesh = new THREE.Mesh(happyMouthGeo, SMILEY_MATS.mouthInner);
+      happyMouthMesh.position.set(0, -0.2, 1.82);
+
+      const teethMesh = new THREE.Mesh(teethGeo, SMILEY_MATS.teeth);
+      teethMesh.position.set(0, -0.18, 1.84);
+
+      const happyOutlineMesh = new THREE.Mesh(happyOutlineGeo, SMILEY_MATS.outlineHappy);
+      happyGroup.add(happyMouthMesh, teethMesh, happyOutlineMesh);
+
+      const sadGroup = new THREE.Group();
+      const sadOutlineMesh = new THREE.Mesh(sadOutlineGeo, SMILEY_MATS.outlineSad);
+      sadGroup.add(sadOutlineMesh);
+
+      const tears = [];
+      for (let i = 0; i < 8; i++) {
+        const tear = new THREE.Mesh(SMILEY_GEOS.tear, SMILEY_MATS.tear);
+        tear.userData = { side: i % 2 === 0 ? -1 : 1, offset: (i * 0.25) % 1 };
+        sadGroup.add(tear);
+        tears.push(tear);
+      }
+
+      smileyGroup.add(happyGroup, sadGroup);
+
+      happyGroup.visible = !isSad;
+      sadGroup.visible = isSad;
+
+      smileyGroup.userData = {
+        happyGroup,
+        sadGroup,
+        tears,
+        headMesh,
+        colorHex,
+        setSadState: (sad) => {
+          happyGroup.visible = !sad;
+          sadGroup.visible = sad;
+        },
+        setColor: (newColorHex) => {
+          headMesh.material = getHeadMaterial(newColorHex);
+          smileyGroup.userData.colorHex = newColorHex;
+        }
+      };
+
+      return smileyGroup;
+    }
+
+    // --- SPIELGELD-TEXTUR ---
+    function createPlayMoneyTexture(valueText = '50', isCrossedOut = false) {
+      const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 256;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#85bb65'; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#1b4332'; ctx.lineWidth = 12; ctx.strokeRect(12, 12, 488, 232);
+      ctx.lineWidth = 4; ctx.strokeRect(24, 24, 464, 208);
+      ctx.beginPath(); ctx.arc(256, 128, 70, 0, Math.PI * 2); ctx.fillStyle = '#a3e635'; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f291e'; ctx.font = '900 80px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(valueText, 256, 128);
+      ctx.font = 'bold 36px sans-serif'; ctx.fillText(valueText, 50, 50); ctx.fillText(valueText, 462, 50); ctx.fillText(valueText, 50, 206); ctx.fillText(valueText, 462, 206);
+
+      if (isCrossedOut) {
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 24;
+        ctx.beginPath(); ctx.moveTo(30, 30); ctx.lineTo(482, 226); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(482, 30); ctx.lineTo(30, 226); ctx.stroke();
+      }
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createNamedStreetCardTexture(name, colorHex = '#e94560') {
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 384);
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 240, 368);
+      ctx.fillStyle = colorHex; ctx.fillRect(16, 16, 224, 80);
+      ctx.strokeRect(16, 16, 224, 80);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, 128, 56);
+      ctx.fillStyle = '#111111'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('MIETE: 50€', 128, 160);
+      ctx.fillText('HAUS 1: 150€', 128, 220); ctx.fillText('HAUS 2: 300€', 128, 280);
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createBankBoardMesh() {
+      const cvs = document.createElement('canvas'); cvs.width = 384; cvs.height = 192;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 384, 192);
+      ctx.lineWidth = 12; ctx.strokeStyle = '#eab308'; ctx.strokeRect(8, 8, 368, 176);
+      ctx.fillStyle = '#f59e0b'; ctx.font = '900 70px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('BANK', 192, 96);
+
+      const tex = new THREE.CanvasTexture(cvs);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, metalness: 0.8, roughness: 0.2 });
+      const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.2, metalness: 0.1 });
+
+      return new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 1.0, 0.1),
+        [frameMat, frameMat, frameMat, frameMat, faceMat, faceMat]
+      );
+    }
+
+    function createJailCardTexture() {
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#22252a'; ctx.fillRect(0, 0, 256, 384);
+      ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 240, 368);
+      ctx.fillStyle = '#eab308'; ctx.fillRect(16, 16, 224, 65);
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 4; ctx.strokeRect(16, 16, 224, 65);
+      ctx.fillStyle = '#000000'; ctx.font = '900 32px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('KNAST', 128, 48);
+
+      ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 6;
+      ctx.strokeRect(36, 110, 184, 230);
+      for (let x = 62; x < 210; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x, 340); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(36, 160); ctx.lineTo(220, 160); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(36, 290); ctx.lineTo(220, 290); ctx.stroke();
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createOvalBoardTexture(textOrSymbol, bgColor = '#ef4444') {
+      const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 256;
+      const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, 512, 256);
+      ctx.beginPath(); ctx.ellipse(256, 128, 240, 110, 0, 0, 2 * Math.PI); ctx.fillStyle = bgColor; ctx.fill();
+      ctx.lineWidth = 12; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 110px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(textOrSymbol, 256, 135);
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createTrainCardTexture() {
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 384);
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 240, 368);
+      ctx.fillStyle = '#1e293b'; ctx.font = '900 70px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚂', 128, 200);
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createVoucherTicketTexture() {
+      const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 256;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, 492, 236);
+      
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.setLineDash([12, 12]);
+      ctx.strokeRect(24, 24, 464, 208); ctx.setLineDash([]);
+
+      ctx.fillStyle = '#78350f'; ctx.font = '900 52px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('FLUGTICKET', 256, 80);
+      ctx.fillStyle = '#15803d'; ctx.font = '900 75px sans-serif';
+      ctx.fillText('GUTSCHEIN', 256, 165);
+
+      return new THREE.CanvasTexture(cvs);
+    }
+
+    function createGoldenPlusOneBoard() {
+      const grp = new THREE.Group();
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 256;
+      const ctx = cvs.getContext('2d');
+      
+      const grad = ctx.createRadialGradient(128, 128, 20, 128, 128, 120);
+      grad.addColorStop(0, '#ffe066'); grad.addColorStop(0.7, '#eab308'); grad.addColorStop(1, '#854d0e');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 256);
+      ctx.lineWidth = 16; ctx.strokeStyle = '#ffffff'; ctx.strokeRect(10, 10, 236, 236);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 120px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#000'; ctx.shadowBlur = 10; ctx.fillText('+1', 128, 130);
+
+      const tex = new THREE.CanvasTexture(cvs);
+      const goldFrameMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.15, emissive: 0x442200 });
+      const boardFaceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.2, metalness: 0.7, emissive: 0x332200 });
+
+      const boardGeo = new THREE.BoxGeometry(1.4, 1.4, 0.12);
+      const boardMesh = new THREE.Mesh(boardGeo, [goldFrameMat, goldFrameMat, goldFrameMat, goldFrameMat, boardFaceMat, boardFaceMat]);
+      boardMesh.castShadow = true; grp.add(boardMesh);
+      return grp;
+    }
+
+    function createHalfRentBoard() {
+      const grp = new THREE.Group();
+      const cvs = document.createElement('canvas'); cvs.width = 384; cvs.height = 192;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 384, 192);
+      ctx.lineWidth = 12; ctx.strokeStyle = '#0284c7'; ctx.strokeRect(8, 8, 368, 176);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 60px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('1/2 Miete', 192, 96);
+
+      const tex = new THREE.CanvasTexture(cvs);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.3, roughness: 0.2 });
+      const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.2, metalness: 0.1 });
+
+      const boardGeo = new THREE.BoxGeometry(2.0, 1.0, 0.1);
+      const boardMesh = new THREE.Mesh(boardGeo, [frameMat, frameMat, frameMat, frameMat, faceMat, faceMat]);
+      boardMesh.castShadow = true; grp.add(boardMesh);
+      return grp;
+    }
+
+    // --- REQUISIT: SCHRÄG STEHENDER SONNENSCHIRM FREISTEHEND (FÜR URLAUB-REGEL 9) ---
+    function createStandaloneUmbrella() {
+      const grp = new THREE.Group();
+
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5 });
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 12), poleMat);
+      pole.position.set(0, 1.1, 0);
+      pole.castShadow = true;
+      grp.add(pole);
+
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+      const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.2, 24), baseMat);
+      standBase.position.set(0, -1.0, 0);
+      standBase.receiveShadow = true;
+      grp.add(standBase);
+
+      const umbrellaMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, side: THREE.DoubleSide });
+      const umbrellaGeo = new THREE.ConeGeometry(2.2, 0.8, 8);
+      const umbrella = new THREE.Mesh(umbrellaGeo, umbrellaMat);
+      umbrella.position.set(0, 3.1, 0);
+      umbrella.castShadow = true;
+      grp.add(umbrella);
+
+      // Schrägstellung des Sonnenschirms
+      grp.rotation.z = -0.25;
+      grp.rotation.x = 0.15;
+
+      return grp;
+    }
+
+    // --- REQUISIT: SONNENSTUHL / STRANDLIEGE (FÜR URLAUB-REGEL 9) ---
+    function createBeachChairMesh() {
+      const chairGrp = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+      const fabricMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, side: THREE.DoubleSide });
+
+      // Liege-Untergestell (Beine und Rahmen)
+      const frameGeo = new THREE.BoxGeometry(2.4, 0.15, 3.2);
+      const frame = new THREE.Mesh(frameGeo, woodMat);
+      frame.position.set(0, -0.9, 0);
+      frame.castShadow = true;
+      chairGrp.add(frame);
+
+      // Beine
+      const legGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 8);
+      [
+        [-1.0, -1.3, -1.3],
+        [ 1.0, -1.3, -1.3],
+        [-1.0, -1.3,  1.3],
+        [ 1.0, -1.3,  1.3]
+      ].forEach(pos => {
+        const leg = new THREE.Mesh(legGeo, woodMat);
+        leg.position.set(pos[0], pos[1], pos[2]);
+        leg.castShadow = true;
+        chairGrp.add(leg);
+      });
+
+      // Rückenteil (angewinkelt)
+      const backGeo = new THREE.BoxGeometry(2.3, 0.12, 2.0);
+      const backMesh = new THREE.Mesh(backGeo, fabricMat);
+      backMesh.position.set(0, -0.2, -0.8);
+      backMesh.rotation.x = Math.PI / 4;
+      backMesh.castShadow = true;
+      chairGrp.add(backMesh);
+
+      // Liegefläche Stoff
+      const seatGeo = new THREE.BoxGeometry(2.3, 0.12, 1.8);
+      const seatMesh = new THREE.Mesh(seatGeo, fabricMat);
+      seatMesh.position.set(0, -0.8, 0.7);
+      seatMesh.castShadow = true;
+      chairGrp.add(seatMesh);
+
+      return chairGrp;
+    }
+
+    // --- REQUISIT: LEUCHTENDE SONNE OBEN (FÜR URLAUB-REGEL 9) ---
+    function createSunMesh() {
+      const sunGrp = new THREE.Group();
+      const sunGeo = new THREE.SphereGeometry(1.2, 32, 32);
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+      const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+      sunGrp.add(sunMesh);
+
+      // Sonnenstrahlen ringsum
+      const rayGeo = new THREE.CylinderGeometry(0.06, 0.15, 0.9, 8);
+      const rayMat = new THREE.MeshBasicMaterial({ color: 0xff9900 });
+
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        const ray = new THREE.Mesh(rayGeo, rayMat);
+        ray.position.set(Math.cos(angle) * 1.8, Math.sin(angle) * 1.8, 0);
+        ray.rotation.z = angle - Math.PI / 2;
+        sunGrp.add(ray);
+      }
+
+      sunGrp.userData = { isSun: true };
+      return sunGrp;
+    }
+
+    const moneyTexture = createPlayMoneyTexture('50', false);
+    const money10Texture = createPlayMoneyTexture('10', false);
+    const money20Texture = createPlayMoneyTexture('20', false);
+    const money100Texture = createPlayMoneyTexture('100', false);
+    const crossedMoneyTexture = createPlayMoneyTexture('50', true);
+    const trainCardTexture = createTrainCardTexture();
+    const voucherTicketTexture = createVoucherTicketTexture();
+
+    let currentGameType = "strassenbaron"; 
+    let selectedEdition = "original"; // "original" oder "world"
+    let numPlayers = 2;
+    let playerNames = [];
+    let minBuzzerClicks = 1;
+    let maxBuzzerClicks = 5;
+
+    let currentPlayerIndex = 0;
+    let skipNextPlayer = false;
+    let playAgainSamePlayer = false;
+    let audioCtx = null;
+    let currentRuleIndex = 0;
+    let animStartTime = 0;
+    let speechDurationMs = 4000;
+
+    let buzzerClickCount = 0;
+    let totalBuzzerClicks = 0;
+    let nextChaosTarget = 1;
+
+    let isTestMode = false;
+    let testRuleSequence = [];
+    let testCurrentIndex = 0;
+
+    let shuffledRuleSequence = [];
+    let shuffledRuleIndex = 0;
+
+    // KARTEN UND EDITIONEN DEFINITION
+    const ORIGINAL_STREETS = [
+      { name: "Schlossallee", color: "#0000ff" },
+      { name: "Parkstraße", color: "#0000ff" },
+      { name: "Turmstraße", color: "#8b4513" },
+      { name: "Badstraße", color: "#8b4513" },
+      { name: "Rathausplatz", color: "#008000" },
+      { name: "Hauptstraße", color: "#008000" },
+      { name: "Bahnhofstraße", color: "#008000" },
+      { name: "Goethestraße", color: "#e6a100" },
+      { name: "Schillerstraße", color: "#e6a100" },
+      { name: "Lessingstraße", color: "#e6a100" },
+      { name: "Hafenstraße", color: "#ff69b4" },
+      { name: "Neue Straße", color: "#ff69b4" },
+      { name: "Seestraße", color: "#ff69b4" },
+      { name: "Elisenstraße", color: "#87ceeb" },
+      { name: "Chausseestraße", color: "#87ceeb" },
+      { name: "Poststraße", color: "#87ceeb" },
+      { name: "Theaterstraße", color: "#ff0000" },
+      { name: "Opernplatz", color: "#ff0000" },
+      { name: "Museumstraße", color: "#ff0000" }
+    ];
+
+    const WORLD_DESTINATIONS = [
+      { name: "Boulders Beach", color: "#8b4513" },
+      { name: "Great Barrier Reef", color: "#8b4513" },
+      { name: "Niagarafälle", color: "#87ceeb" },
+      { name: "Rheinburgenweg", color: "#87ceeb" },
+      { name: "Chichén Itzá", color: "#87ceeb" },
+      { name: "Okavango-Delta", color: "#ff69b4" },
+      { name: "Küste von Lagos", color: "#ff69b4" },
+      { name: "Baikalsee", color: "#ff69b4" },
+      { name: "Waitomo Glowworm Caves", color: "#e6a100" },
+      { name: "Grand Canyon", color: "#e6a100" },
+      { name: "Ruinen von Hampi", color: "#e6a100" },
+      { name: "Alhambra", color: "#ff0000" },
+      { name: "Akropolis", color: "#ff0000" },
+      { name: "Chinesische Mauer", color: "#ff0000" },
+      { name: "Stonehenge", color: "#008000" },
+      { name: "Mont Saint-Michel", color: "#008000" },
+      { name: "Rapa Nui", color: "#008000" },
+      { name: "Angkor Wat", color: "#0000ff" },
+      { name: "Pitons von Santa Lucia", color: "#0000ff" }
+    ];
+
+    function getRuleCardsCount() {
+      return 28;
+    }
+
+    function generateShuffledRuleSequence() {
+      const count = getRuleCardsCount();
+      const arr = Array.from({ length: count }, (_, i) => i + 1);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      shuffledRuleSequence = arr;
+      shuffledRuleIndex = 0;
+    }
+
+    let introAnimationActive = true;
+
+    // Globale Variablen für die dynamisch gewählten Straßen in Regel 10 & 12
+    let currentRule10Street = { name: "Parkstraße", color: "#0000ff" };
+    let currentRule12Street = { name: "Goethestraße", color: "#e6a100" };
+
+    function getRandomChaosTarget() {
+      const min = Math.min(minBuzzerClicks, maxBuzzerClicks);
+      const max = Math.max(minBuzzerClicks, maxBuzzerClicks);
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getCurrentPlayerName() {
+      return playerNames[currentPlayerIndex] || `Spieler ${currentPlayerIndex + 1}`;
+    }
+
+    // FUNKTION ZUM EINBLENDED DES STRASSENNAMENS
+    function showStreetNameOverlay(name) {
+      const streetOverlay = document.getElementById("street-display-overlay");
+      if (name) {
+        streetOverlay.innerText = name;
+        streetOverlay.classList.add("show");
+      }
+    }
+
+    function hideStreetNameOverlay() {
+      const streetOverlay = document.getElementById("street-display-overlay");
+      streetOverlay.classList.remove("show");
+    }
+
+    // =========================================================================
+    // INTRO SCENE (VERSTREUTE STRASSENKARTEN AM BODEN + GELDSCHEINE + SMILEYS)
+    // =========================================================================
+    const introContainer = document.getElementById('introCanvasContainer');
+    const introScene = new THREE.Scene();
+    
+    const initialSize = getViewportSize();
+    const introCamera = new THREE.PerspectiveCamera(45, initialSize.width / initialSize.height, 0.1, 1000);
+    introCamera.position.set(0, 2, 11);
+
+    const introRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    introRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    introRenderer.setSize(initialSize.width, initialSize.height);
+    introRenderer.shadowMap.enabled = true;
+    introContainer.appendChild(introRenderer.domElement);
+
+    const introAmbient = new THREE.AmbientLight(0xffffff, 0.85);
+    const introLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    introLight.position.set(5, 12, 8);
+    introLight.castShadow = true;
+    introScene.add(introAmbient, introLight);
+
+    const introGroup = new THREE.Group();
+    introScene.add(introGroup);
+
+    // 1. Verstreuter Haufen von Strassenkarten auf dem Boden
+    const cardColors = ['#e94560', '#3b82f6', '#e6a100', '#2e8b57', '#800020', '#1b2a4a', '#20b2aa', '#d87093'];
+    const cardNames = ['Badstraße', 'Parkstraße', 'Goethestraße', 'Schlossallee', 'Museumstraße', 'Hafenstraße', 'Poststraße', 'Schillerstraße'];
+
+    for (let i = 0; i < 24; i++) {
+      const color = cardColors[i % cardColors.length];
+      const name = cardNames[i % cardNames.length];
+      const card = createNamedCardMesh(name, color);
+      
+      const posX = (Math.random() - 0.5) * 11.0;
+      const posZ = -1.0 + (Math.random() - 0.5) * 5.0;
+      const posY = -3.2 + (i * 0.015);
+
+      card.position.set(posX, posY, posZ);
+      card.rotation.x = -Math.PI / 2 + (Math.random() - 0.5) * 0.12; 
+      card.rotation.y = (Math.random() - 0.5) * Math.PI * 1.5; 
+      card.rotation.z = (Math.random() - 0.5) * 0.2;
+      card.scale.setScalar(0.95);
+      introGroup.add(card);
+    }
+
+    // 2. Flatternder / Schwebender Haufen Geldscheine
+    const introMoneyBills = [];
+    for (let i = 0; i < 28; i++) {
+      const bill = createMoneyBill(false, i % 3 === 0 ? '100' : (i % 2 === 0 ? '50' : '20'));
+      bill.scale.setScalar(0.85);
+      bill.position.set(
+        (Math.random() - 0.5) * 13,
+        -3.0 + Math.random() * 8.5,
+        (Math.random() - 0.5) * 6
+      );
+      bill.userData = {
+        speedY: 0.015 + Math.random() * 0.02,
+        rotSpeedX: (Math.random() - 0.5) * 0.04,
+        rotSpeedZ: (Math.random() - 0.5) * 0.04,
+        phase: Math.random() * Math.PI * 2
+      };
+      introGroup.add(bill);
+      introMoneyBills.push(bill);
+    }
+
+    // 3. 3 Hüpfende lachende Smileys im Vordergrund
+    const introSmileys = [];
+    const smileyColors = [0xef4444, 0xeab308, 0x3b82f6];
+    const smileyPositionsX = [-2.4, 0, 2.4];
+
+    for (let i = 0; i < 3; i++) {
+      const s = create3DSmiley(smileyColors[i], false);
+      s.scale.setScalar(0.6);
+      s.position.set(smileyPositionsX[i], -1.8, 2.2);
+      s.userData = {
+        bouncePhase: i * 1.1,
+        bounceSpeed: 0.006 + i * 0.001
+      };
+      introGroup.add(s);
+      introSmileys.push(s);
+    }
+
+    function animateIntro() {
+      if (!introAnimationActive) return;
+      requestAnimationFrame(animateIntro);
+      const time = performance.now();
+
+      introMoneyBills.forEach(bill => {
+        bill.position.y += bill.userData.speedY;
+        bill.position.x += Math.sin(time * 0.002 + bill.userData.phase) * 0.012;
+        bill.rotation.x += bill.userData.rotSpeedX;
+        bill.rotation.z += bill.userData.rotSpeedZ;
+        if (bill.position.y > 5.5) {
+          bill.position.y = -3.5;
+          bill.position.x = (Math.random() - 0.5) * 13;
+        }
+      });
+
+      introSmileys.forEach(s => {
+        const hop = Math.abs(Math.sin(time * s.userData.bounceSpeed + s.userData.bouncePhase)) * 0.95;
+        s.position.y = -1.8 + hop;
+        s.rotation.y = Math.sin(time * 0.003 + s.userData.bouncePhase) * 0.2;
+        s.lookAt(introCamera.position.x, s.position.y, introCamera.position.z);
+      });
+
+      introRenderer.render(introScene, introCamera);
+    }
+    animateIntro();
+
+    function startSetupFromIntro() {
+      introAnimationActive = false;
+      const introScreen = document.getElementById("intro-screen");
+      introScreen.classList.add("hidden");
+
+      setTimeout(() => {
+        introScreen.style.display = "none";
+        document.getElementById("app").style.display = "block";
+        renderSetupScreen();
+      }, 800);
+    }
+
+    // =========================================================================
+    // OVERLAY THREE.JS SCENE FÜR SPIEL & REGELLOGIK
+    // =========================================================================
+    const container = document.getElementById('threeCanvasContainer');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, initialSize.width / initialSize.height, 0.1, 1000);
+
+    function adjustCameraViewport() {
+      const size = getViewportSize();
+      const aspect = size.width / size.height;
+      
+      camera.aspect = aspect;
+      camera.position.z = aspect < 1 ? (9 / aspect) * 0.75 : 9;
+      camera.updateProjectionMatrix();
+
+      introCamera.aspect = aspect;
+      introCamera.position.z = aspect < 1 ? (11 / aspect) : 11;
+      introCamera.updateProjectionMatrix();
+    }
+    adjustCameraViewport();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(initialSize.width, initialSize.height);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); scene.add(ambientLight);
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.1); mainLight.position.set(5, 8, 6); mainLight.castShadow = true; scene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.4); fillLight.position.set(-5, 3, 2); scene.add(fillLight);
+
+    const jailSpotLight = new THREE.SpotLight(0xffffff, 3.0, 15, Math.PI / 6, 0.3);
+    jailSpotLight.position.set(0, 3, 4); jailSpotLight.target.position.set(0, -0.5, 1.2);
+    jailSpotLight.visible = false; scene.add(jailSpotLight); scene.add(jailSpotLight.target);
+
+    const jailCardSpotLight = new THREE.SpotLight(0xffffff, 4.0, 12, Math.PI / 6, 0.2);
+    jailCardSpotLight.position.set(0, 2, 3); jailCardSpotLight.target.position.set(0, 1.3, 0.2);
+    jailCardSpotLight.visible = false; scene.add(jailCardSpotLight); scene.add(jailCardSpotLight.target);
+
+    const plusOneSpotLight = new THREE.SpotLight(0xffe680, 4.0, 10, Math.PI / 3, 0.2);
+    plusOneSpotLight.position.set(0, 3, 5); plusOneSpotLight.target.position.set(0, 0.8, 0.2);
+    plusOneSpotLight.visible = false; scene.add(plusOneSpotLight); scene.add(plusOneSpotLight.target);
+
+    const main3DGroup = new THREE.Group(); scene.add(main3DGroup);
+
+    function getXSpan() {
+      const aspect = camera.aspect;
+      return aspect < 1 ? Math.max(1.4, aspect * 2.2) : 2.5;
+    }
+
+    const MAIN_FOUR_COLORS = [0xef4444, 0xeab308, 0x32cd32, 0x3b82f6]; 
+    function getRandomColor() { return MAIN_FOUR_COLORS[Math.floor(Math.random() * MAIN_FOUR_COLORS.length)]; }
+
+    function getUniqueFourColors() {
+      const arr = [...MAIN_FOUR_COLORS];
+      for (let i = arr.length - 1; i > 0; i--) { 
+        const j = Math.floor(Math.random() * (i + 1)); 
+        [arr[i], arr[j]] = [arr[j], arr[i]]; 
+      }
+      return arr;
+    }
+
+    function createRedCross() {
+      const crossGroup = new THREE.Group(); 
+      const barGeo = new THREE.BoxGeometry(2.6, 0.4, 0.2);
+      const barMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.2, emissive: 0x880000, depthTest: false });
+      const bar1 = new THREE.Mesh(barGeo, barMat); bar1.rotation.z = Math.PI / 4; bar1.renderOrder = 999;
+      const bar2 = new THREE.Mesh(barGeo, barMat); bar2.rotation.z = -Math.PI / 4; bar2.renderOrder = 999;
+      crossGroup.add(bar1, bar2); 
+      return crossGroup;
+    }
+
+    function createWhiteSquares(count = 4, startX = -2.5, stepX = 1.6) {
+      const grp = new THREE.Group();
+      const ovalGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.05, 32);
+      ovalGeo.scale(1.4, 1.0, 0.8);
+      const ovalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+      for (let i = 0; i < count; i++) {
+        const oval = new THREE.Mesh(ovalGeo, ovalMat);
+        oval.position.set(startX + i * stepX, -2.2, 0);
+        oval.receiveShadow = true;
+        grp.add(oval);
+      }
+      return grp;
+    }
+
+    function createFourOvalFieldsRule13(startX = -2.7, stepX = 1.8) {
+      const grp = new THREE.Group();
+      const ovalGeo = new THREE.CylinderGeometry(0.75, 0.75, 0.06, 32);
+      ovalGeo.scale(1.3, 1.0, 0.75);
+
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+
+      const losCvs = document.createElement('canvas'); losCvs.width = 256; losCvs.height = 128;
+      const ctx = losCvs.getContext('2d');
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(0, 0, 256, 128);
+      ctx.lineWidth = 10; ctx.strokeStyle = '#ffffff'; ctx.strokeRect(5, 5, 246, 118);
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 65px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('LOS', 128, 64);
+      const losTex = new THREE.CanvasTexture(losCvs);
+
+      const losSideMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.3 });
+      const losTopMat = new THREE.MeshStandardMaterial({ map: losTex, roughness: 0.3 });
+
+      for (let i = 0; i < 4; i++) {
+        let mesh = (i === 1) ? new THREE.Mesh(ovalGeo, [losSideMat, losTopMat, losSideMat]) : new THREE.Mesh(ovalGeo, whiteMat);
+        mesh.position.set(startX + i * stepX, -2.2, 0);
+        mesh.receiveShadow = true;
+        grp.add(mesh);
+      }
+      return grp;
+    }
+
+    function createMoneyBill(crossed = false, valueText = '50') {
+      const grp = new THREE.Group();
+      let tex = moneyTexture;
+      if (crossed) tex = crossedMoneyTexture;
+      else if (valueText === '10') tex = money10Texture;
+      else if (valueText === '20') tex = money20Texture;
+      else if (valueText === '100') tex = money100Texture;
+
+      const bill = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7, 4, 4), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide }));
+      bill.castShadow = true; grp.add(bill); return grp;
+    }
+
+    function createDice() {
+      const diceGrp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.1, metalness: 0.05 }));
+      body.castShadow = true; diceGrp.add(body);
+      const pipGeo = new THREE.SphereGeometry(0.1, 16, 16); const pipMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 });
+      function addPip(x, y, z) { const pip = new THREE.Mesh(pipGeo, pipMat); pip.position.set(x, y, z); pip.scale.z = 0.4; diceGrp.add(pip); }
+      const offset = 0.32, faceOffset = 0.601;
+
+      addPip(0, 0, faceOffset);
+      addPip(-offset, offset, -faceOffset); addPip(-offset, 0, -faceOffset); addPip(-offset, -offset, -faceOffset);
+      addPip(offset, offset, -faceOffset); addPip(offset, 0, -faceOffset); addPip(offset, -offset, -faceOffset);
+      addPip(-offset, faceOffset, -offset); addPip(offset, faceOffset, offset);
+      addPip(-offset, -faceOffset, -offset); addPip(offset, -faceOffset, offset); addPip(0, -faceOffset, 0);
+      addPip(-offset, -faceOffset, offset); addPip(offset, -faceOffset, -offset);
+      addPip(faceOffset, offset, offset); addPip(faceOffset, 0, 0); addPip(faceOffset, -offset, -offset);
+      addPip(-faceOffset, offset, offset); addPip(-faceOffset, offset, -offset);
+      addPip(-faceOffset, -offset, offset); addPip(-faceOffset, -offset, -offset);
+
+      return diceGrp;
+    }
+
+    function createDetailedHouse() {
+      const houseGrp = new THREE.Group();
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.4), new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.4 })); walls.castShadow = true; houseGrp.add(walls);
+      const roofShape = new THREE.Shape(); roofShape.moveTo(-1.0, 0); roofShape.lineTo(0, 0.9); roofShape.lineTo(1.0, 0); roofShape.closePath();
+      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 1.5, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.3 }));
+      roof.position.set(0, 0.6, -0.75); roof.castShadow = true; houseGrp.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.65, 0.05), new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.6 })); door.position.set(0, -0.28, 0.71); houseGrp.add(door);
+      const windowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.8 });
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.05), windowMat); w1.position.set(-0.45, 0.2, 0.71);
+      const w2 = w1.clone(); w2.position.set(0.45, 0.2, 0.71); houseGrp.add(w1, w2);
+      return houseGrp;
+    }
+
+    function createLocomotive() {
+      const trainGrp = new THREE.Group();
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.2, metalness: 0.8 });
+      const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.6, 24), redMat); boiler.rotation.z = -Math.PI / 2; boiler.position.set(0.3, 0.1, 0); boiler.castShadow = true; trainGrp.add(boiler);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 1.0), darkMat); cabin.position.set(-0.6, 0.35, 0); cabin.castShadow = true; trainGrp.add(cabin);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 1.1), redMat); roof.position.set(-0.6, 1.05, 0); trainGrp.add(roof);
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.5, 16), darkMat); chimney.position.set(0.8, 0.8, 0); trainGrp.add(chimney);
+      const wheelGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 16);
+      [-0.7, -0.1, 0.5].forEach(x => {
+        const w1 = new THREE.Mesh(wheelGeo, goldMat); w1.rotation.x = Math.PI / 2; w1.position.set(x, -0.35, 0.52);
+        const w2 = w1.clone(); w2.position.z = -0.52; trainGrp.add(w1, w2);
+      });
+      return trainGrp;
+    }
+
+    // FEINER UND REALISTISCHER GESTALTETES FLUGZEUG MIT ZIGARRENFÖRMIGEM RUMPF
+    function createAirplaneMesh() {
+      const planeGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+      const engineMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 });
+
+      // Zigarrenförmiger, an beiden Enden abgerundeter Rumpf
+      const bodyGeo = new THREE.SphereGeometry(0.28, 32, 32);
+      bodyGeo.scale(4.8, 1.0, 0.95);
+      const body = new THREE.Mesh(bodyGeo, whiteMat);
+      body.castShadow = true;
+      planeGroup.add(body);
+
+      // Cockpit-Fenster
+      const cockpitGeo = new THREE.SphereGeometry(0.21, 16, 16);
+      cockpitGeo.scale(1.2, 0.6, 0.7);
+      const cockpit = new THREE.Mesh(cockpitGeo, glassMat);
+      cockpit.position.set(0.9, 0.12, 0);
+      planeGroup.add(cockpit);
+
+      // Pfeilförmige Hauptflügel
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(0, -1.4);
+      wingShape.lineTo(0.3, 0);
+      wingShape.lineTo(0, 1.4);
+      wingShape.lineTo(-0.35, 1.2);
+      wingShape.lineTo(-0.2, 0);
+      wingShape.lineTo(-0.35, -1.2);
+      wingShape.closePath();
+
+      const wingExtrude = new THREE.ExtrudeGeometry(wingShape, { depth: 0.04, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.01, bevelThickness: 0.01 });
+      const wings = new THREE.Mesh(wingExtrude, blueMat);
+      wings.rotation.x = Math.PI / 2;
+      wings.position.set(0.1, 0, 0);
+      wings.castShadow = true;
+      planeGroup.add(wings);
+
+      // 2 Turbinen unter den Flügeln
+      const engineGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.5, 16);
+      const engine1 = new THREE.Mesh(engineGeo, engineMat);
+      engine1.rotation.z = Math.PI / 2;
+      engine1.position.set(0.1, -0.12, 0.55);
+      const engine2 = engine1.clone();
+      engine2.position.z = -0.55;
+      planeGroup.add(engine1, engine2);
+
+      // Heck-Seitenleitwerk
+      const tailShape = new THREE.Shape();
+      tailShape.moveTo(0, 0);
+      tailShape.lineTo(-0.35, 0.55);
+      tailShape.lineTo(-0.1, 0.55);
+      tailShape.lineTo(0.25, 0);
+      tailShape.closePath();
+
+      const tailExtrude = new THREE.ExtrudeGeometry(tailShape, { depth: 0.03, bevelEnabled: false });
+      const tail = new THREE.Mesh(tailExtrude, blueMat);
+      tail.position.set(-1.0, 0.15, -0.015);
+      tail.castShadow = true;
+      planeGroup.add(tail);
+
+      // Höhenleitwerk
+      const hTailGeo = new THREE.BoxGeometry(0.3, 0.02, 0.9);
+      const hTail = new THREE.Mesh(hTailGeo, blueMat);
+      hTail.position.set(-1.1, 0.1, 0);
+      planeGroup.add(hTail);
+
+      planeGroup.scale.setScalar(0.55);
+      return planeGroup;
+    }
+
+    function createVoucherTicketMesh() {
+      const ticketMat = new THREE.MeshStandardMaterial({ map: voucherTicketTexture, roughness: 0.3, side: THREE.DoubleSide });
+      const ticket = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), ticketMat);
+      ticket.castShadow = true;
+      return ticket;
+    }
+
+    function createSilverJailBars(width = 3.2) {
+      const grp = new THREE.Group(); 
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.95, roughness: 0.1, emissive: 0x666666 });
+      const halfW = width / 2;
+      for (let i = -halfW; i <= halfW; i += 0.6) { 
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 16), silverMat); 
+        bar.position.x = i; bar.castShadow = true; grp.add(bar); 
+      }
+      return grp;
+    }
+
+    function createNamedCardMesh(name, colorHex = '#e94560') {
+      const tex = createNamedStreetCardTexture(name, colorHex);
+      return new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 0.04), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 }));
+    }
+
+    function createJailCardMesh() {
+      const tex = createJailCardTexture();
+      return new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 0.04), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 }));
+    }
+
+    function createTrainCardMesh() {
+      return new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 0.04), new THREE.MeshStandardMaterial({ map: trainCardTexture, roughness: 0.3 }));
+    }
+
+    function createOvalBoard3D(textOrSymbol, bgColor = '#16a34a') {
+      const grp = new THREE.Group();
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.5), new THREE.MeshBasicMaterial({ map: createOvalBoardTexture(textOrSymbol, bgColor), transparent: true, side: THREE.DoubleSide }));
+      board.rotation.x = -Math.PI / 2.5; grp.add(board); return grp;
+    }
+
+    let smileyObj1 = null, smileyObj2 = null, dotsGroupObj = null;
+    let multiSmileys = [], extraCrosses = [], extraProps = [];
+    let houseProp = null, locomotiveProp = null, ovalBoardProp = null, jailProp = null, airplaneProp = null;
+
+    function cleanup3DGroup() {
+      jailSpotLight.visible = false;
+      jailCardSpotLight.visible = false;
+      plusOneSpotLight.visible = false;
+      while(main3DGroup.children.length > 0) {
+        const obj = main3DGroup.children[0]; main3DGroup.remove(obj);
+        obj.traverse((child) => {
+          if (child.isMesh && child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+            else { if (child.material.map) child.material.map.dispose(); child.material.dispose(); }
+          }
+        });
+      }
+      multiSmileys = []; extraCrosses = []; extraProps = [];
+      houseProp = null; locomotiveProp = null; ovalBoardProp = null; jailProp = null; airplaneProp = null;
+      smileyObj1 = null; smileyObj2 = null;
+    }
+
+    function update3DScene() {
+      cleanup3DGroup();
+      const spanX = getXSpan();
+      const baseSmileyScale = camera.aspect < 1 ? 0.38 : 0.45;
+      const smallScale = camera.aspect < 1 ? 0.24 : 0.30;
+
+      if (currentRuleIndex === 2 || currentRuleIndex === 15) {
+        smileyObj1 = create3DSmiley(getRandomColor(), false); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(0, -1.0, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const bankBoard = createBankBoardMesh();
+        bankBoard.position.set(spanX * 1.2, 1.8, 0.2);
+        main3DGroup.add(bankBoard);
+
+        const bigBill = createMoneyBill(false, '50');
+        bigBill.scale.setScalar(1.4);
+        bigBill.position.set(0, 1.5, 1.0);
+        bigBill.userData = { type: 'bigFloating50Bill' };
+        main3DGroup.add(bigBill);
+        extraProps.push(bigBill);
+
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.position.set(spanX * 1.2, 1.8, 0.2);
+          bill.userData = {
+            type: 'bankToSmileyBill',
+            delay: i * 220,
+            startX: spanX * 1.2,
+            startY: 1.8,
+            targetX: 0,
+            targetY: -0.8,
+            rotSpeed: 0.05 + Math.random() * 0.05
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 7) {
+        ovalBoardProp = createOvalBoard3D("🅿️", "#2563eb"); 
+        ovalBoardProp.position.set(0, -1.2, 0.2); 
+        main3DGroup.add(ovalBoardProp);
+
+        smileyObj1 = create3DSmiley(getRandomColor(), true); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(0, -0.7, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const bigBill = createMoneyBill(false, '20');
+        bigBill.scale.setScalar(1.4);
+        bigBill.position.set(0, 1.5, 1.0);
+        bigBill.userData = { type: 'bigFloating20Bill' };
+        main3DGroup.add(bigBill);
+        extraProps.push(bigBill);
+
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '20');
+          bill.position.set(0, -0.5, -0.2);
+          bill.userData = { 
+            type: 'parkBill', 
+            delay: i * 200, 
+            speedX: 0.04 + Math.random() * 0.02, 
+            speedY: 0.01 + Math.random() * 0.02, 
+            rotSpeed: 0.05 + Math.random() * 0.05 
+          };
+          main3DGroup.add(bill); 
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 10) {
+        const dualColors = getUniqueFourColors();
+
+        smileyObj1 = create3DSmiley(dualColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.3, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], true);
+        smileyObj2.scale.setScalar(baseSmileyScale);
+        smileyObj2.position.set(spanX * 1.3, -1.0, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        const streetCard = createNamedCardMesh(currentRule10Street.name, currentRule10Street.color);
+        streetCard.position.set(spanX * 1.3, 1.2, 0.2);
+        streetCard.userData = { type: 'parkCardArcFly', startX: spanX * 1.3, endX: -spanX * 1.3 };
+        main3DGroup.add(streetCard);
+        extraProps.push(streetCard);
+
+      } else if (currentRuleIndex === 12) {
+        const col = getRandomColor();
+
+        smileyObj1 = create3DSmiley(col, true);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.3, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const bankBoard = createBankBoardMesh();
+        bankBoard.position.set(spanX * 1.3, -0.8, 0.2);
+        main3DGroup.add(bankBoard);
+
+        const streetCard = createNamedCardMesh(currentRule12Street.name, currentRule12Street.color);
+        streetCard.position.set(-spanX * 1.3, 1.2, 0.2);
+        streetCard.userData = { type: 'goetheCardArcFly', startX: -spanX * 1.3, endX: spanX * 1.3 };
+        main3DGroup.add(streetCard);
+        extraProps.push(streetCard);
+
+        for (let i = 0; i < 6; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.position.set(spanX * 1.3, -0.5, 0.2);
+          bill.userData = {
+            type: 'bankToGoetheBill',
+            delay: 300 + i * 200,
+            startX: spanX * 1.3,
+            endX: -spanX * 1.3,
+            rotSpeed: 0.05 + Math.random() * 0.05
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 8) {
+        jailSpotLight.visible = true;
+
+        smileyObj1 = create3DSmiley(getRandomColor(), false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(0, -1.0, 0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const d1 = createDice(); d1.position.set(-1.1, 1.2, 0.8); d1.scale.setScalar(0.65); d1.userData = { type: 'spinningDice' };
+        const d2 = createDice(); d2.position.set(1.1, 1.2, 0.8); d2.scale.setScalar(0.65); d2.userData = { type: 'spinningDice' };
+        main3DGroup.add(d1, d2);
+        extraProps.push(d1, d2);
+
+        jailProp = createSilverJailBars();
+        jailProp.position.set(0, -0.5, 1.2);
+        main3DGroup.add(jailProp);
+
+      } else if (currentRuleIndex === 6 || currentRuleIndex === 18) {
+        const dualColors = getUniqueFourColors();
+
+        smileyObj1 = create3DSmiley(dualColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.2, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], true);
+        smileyObj2.scale.setScalar(baseSmileyScale);
+        smileyObj2.position.set(spanX * 1.2, -1.0, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        houseProp = createDetailedHouse();
+        houseProp.scale.setScalar(1.2);
+        houseProp.position.set(spanX * 1.2, -0.8, 0.2);
+        main3DGroup.add(houseProp);
+
+        const halfRentBoard = createHalfRentBoard();
+        halfRentBoard.position.set(-spanX * 1.2, 0.8, 1.0);
+        main3DGroup.add(halfRentBoard);
+
+        for (let i = 0; i < 6; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.position.set(-spanX * 1.2, -0.5, 0.8);
+          bill.userData = {
+            type: 'halfRentFlyBill',
+            delay: i * 250,
+            startX: -spanX * 1.2,
+            endX: spanX * 1.2,
+            rotSpeed: 0.05 + Math.random() * 0.05
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 5) {
+        const dualColors = getUniqueFourColors();
+        
+        smileyObj1 = create3DSmiley(dualColors[0], false); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(-spanX * 1.2, -1.0, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], true); 
+        smileyObj2.scale.setScalar(baseSmileyScale); 
+        smileyObj2.position.set(spanX * 1.2, -1.0, 1.0); 
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        houseProp = createDetailedHouse();
+        houseProp.scale.setScalar(1.2);
+        houseProp.position.set(spanX * 1.2, -0.8, -0.2); 
+        main3DGroup.add(houseProp);
+
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.position.set(spanX * 1.2, -0.5, 0.5);
+          bill.userData = {
+            type: 'rentFlyBill',
+            delay: i * 200,
+            startX: spanX * 1.2,
+            endX: -spanX * 1.2,
+            rotSpeed: 0.05 + Math.random() * 0.05
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 13) {
+        const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+        const startX = -((3 * stepX) / 2);
+        
+        dotsGroupObj = createFourOvalFieldsRule13(startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        smileyObj1 = create3DSmiley(getRandomColor(), true); 
+        smileyObj1.scale.setScalar(smallScale);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        
+        const waypoints = [];
+        const offRightX = spanX * 2.5;
+        waypoints.push(offRightX);
+        for (let i = 3; i >= 0; i--) { waypoints.push(startX + i * stepX); }
+        const offLeftX = -spanX * 2.5;
+        waypoints.push(offLeftX);
+
+        smileyObj1.userData.type = 'rule13HopSequence';
+        smileyObj1.userData.waypoints = waypoints;
+        smileyObj1.userData.losIndex = 3;
+
+        main3DGroup.add(smileyObj1);
+
+        const losX = startX + 1 * stepX;
+        for (let i = 0; i < 6; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.scale.setScalar(0.65);
+          bill.position.set(losX, -1.0, 0.5);
+          bill.userData = {
+            type: 'rule13LosBill',
+            delay: i * 180,
+            startX: losX,
+            startY: -1.0,
+            rotSpeed: 0.06 + Math.random() * 0.04
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 23) {
+        const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+        const startX = -((3 * stepX) / 2);
+        
+        dotsGroupObj = createWhiteSquares(4, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        const fourColors = getUniqueFourColors();
+        for (let i = 0; i < 4; i++) {
+          const isWinner = (i === 1);
+          const s = create3DSmiley(fourColors[i], !isWinner);
+          s.scale.setScalar(smallScale);
+          s.position.set(startX + i * stepX, -1.3, 1.0);
+          s.lookAt(camera.position.x, s.position.y, camera.position.z);
+          main3DGroup.add(s);
+          multiSmileys.push(s);
+        }
+
+        const d1 = createDice(); d1.position.set(-0.9, 1.8, 0.5); d1.scale.setScalar(0.7);
+        const d2 = createDice(); d2.position.set(0.9, 1.8, 0.5); d2.scale.setScalar(0.7);
+        main3DGroup.add(d1, d2); extraProps.push(d1, d2);
+
+        const targetFieldX = startX + 1 * stepX;
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '50');
+          bill.scale.setScalar(0.7);
+          bill.position.set(targetFieldX + (Math.random() - 0.5) * 0.4, 4.0 + Math.random() * 2.0, -0.2);
+          bill.userData = {
+            type: 'pottFlutterBill',
+            delay: i * 150,
+            targetX: targetFieldX,
+            speedY: 0.03 + Math.random() * 0.02
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 24) {
+        jailSpotLight.visible = true;
+        const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+        const startX = -((3 * stepX) / 2);
+        
+        dotsGroupObj = createWhiteSquares(4, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        const fourColors = getUniqueFourColors();
+        for (let i = 0; i < 4; i++) {
+          const s = create3DSmiley(fourColors[i], true);
+          s.scale.setScalar(smallScale);
+          s.position.set(startX + i * stepX, -1.3, -0.2);
+          s.lookAt(camera.position.x, s.position.y, camera.position.z);
+          main3DGroup.add(s);
+          multiSmileys.push(s);
+        }
+
+        jailProp = createSilverJailBars(6.5);
+        jailProp.position.set(0, 5.0, 1.2);
+        main3DGroup.add(jailProp);
+
+      } else if (currentRuleIndex === 14) {
+        const dualColors = getUniqueFourColors();
+        smileyObj1 = create3DSmiley(dualColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.3, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], true);
+        smileyObj2.scale.setScalar(baseSmileyScale);
+        smileyObj2.position.set(spanX * 1.3, -1.0, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        const firstName = selectedEdition === "world" ? "Alhambra" : "Schlossallee";
+        const secondName = selectedEdition === "world" ? "Boulders Beach" : "Badstraße";
+
+        const card1 = createNamedCardMesh(firstName, "#3b82f6");
+        card1.position.set(-spanX * 1.3, 1.2, 0.2);
+        card1.userData = { type: 'swapCard', startX: -spanX * 1.3, endX: spanX * 1.3 };
+
+        const card2 = createNamedCardMesh(secondName, "#e94560");
+        card2.position.set(spanX * 1.3, 1.2, 0.2);
+        card2.userData = { type: 'swapCard', startX: spanX * 1.3, endX: -spanX * 1.3 };
+
+        main3DGroup.add(card1, card2); extraProps.push(card1, card2);
+
+      } else if (currentRuleIndex === 17) {
+        const dualColors = getUniqueFourColors();
+        
+        smileyObj1 = create3DSmiley(dualColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(-spanX * 1.3, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], true);
+        smileyObj2.scale.setScalar(baseSmileyScale); 
+        smileyObj2.position.set(spanX * 1.3, -1.0, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        const cardName = selectedEdition === "world" ? "Boulders Beach" : "Badstraße";
+        const card = createNamedCardMesh(cardName, "#e94560");
+        card.position.set(spanX * 1.3, 1.2, 0.2);
+        card.userData = { type: 'cardToLeftBack', startX: spanX * 1.3, endX: -spanX * 1.3 };
+        main3DGroup.add(card); extraProps.push(card);
+
+        for (let i = 0; i < 6; i++) {
+          const bill = createMoneyBill(false, '50'); bill.position.set(-spanX * 1.3, -0.5, -0.2);
+          bill.userData = { type: 'buyStreetBill', delay: 300 + i * 250, startX: -spanX * 1.3, endX: spanX * 1.3, rotSpeed: 0.05 + Math.random() * 0.05 };
+          main3DGroup.add(bill); extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 19) {
+        const fourColors = getUniqueFourColors();
+        
+        smileyObj1 = create3DSmiley(fourColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(0, -1.2, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const topPos = [
+          { x: -spanX * 1.2, y: 1.5, z: 0.5 },
+          { x: 0, y: 2.1, z: 0.5 },
+          { x: spanX * 1.2, y: 1.5, z: 0.5 }
+        ];
+
+        topPos.forEach((pos, idx) => {
+          const smallSmiley = create3DSmiley(fourColors[idx + 1], true);
+          smallSmiley.scale.setScalar(smallScale);
+          smallSmiley.position.set(pos.x, pos.y, pos.z);
+          smallSmiley.lookAt(camera.position.x, smallSmiley.position.y, camera.position.z);
+          smallSmiley.userData.floatOffset = idx * 1.2;
+          main3DGroup.add(smallSmiley);
+          multiSmileys.push(smallSmiley);
+
+          for (let i = 0; i < 3; i++) {
+            const bill = createMoneyBill(false, '20');
+            bill.scale.setScalar(0.55);
+            bill.position.set(pos.x, pos.y, pos.z);
+            bill.userData = {
+              type: 'rule19Flutter10Bill',
+              delay: i * 400 + idx * 150,
+              startX: pos.x,
+              startY: pos.y,
+              rotSpeed: 0.05 + Math.random() * 0.05
+            };
+            main3DGroup.add(bill);
+            extraProps.push(bill);
+          }
+        });
+
+      } else if (currentRuleIndex === 26) {
+        const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+        const startX = -((3 * stepX) / 2);
+        
+        dotsGroupObj = createWhiteSquares(4, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        smileyObj1 = create3DSmiley(getRandomColor(), true);
+        smileyObj1.scale.setScalar(smallScale);
+        smileyObj1.position.set(startX, -1.3, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj1.userData.startX = startX;
+        smileyObj1.userData.endX = startX + stepX;
+        main3DGroup.add(smileyObj1);
+
+        const d1 = createDice();
+        d1.scale.setScalar(0.7);
+        d1.position.set(startX, 0.6, 1.0);
+        d1.userData = { type: 'orbitDice' };
+        main3DGroup.add(d1);
+        extraProps.push(d1);
+
+      } else if (currentRuleIndex === 28) {
+        ovalBoardProp = createOvalBoard3D("LOS", "#16a34a");
+        ovalBoardProp.position.set(0, -1.2, 0.2);
+        main3DGroup.add(ovalBoardProp);
+
+        smileyObj1 = create3DSmiley(0xffffff, false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-2.0, 4.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj1.userData.type = 'dropLosSmiley';
+        main3DGroup.add(smileyObj1);
+
+        const cBill = createMoneyBill(true, '50');
+        cBill.position.set(0, 1.2, -0.2);
+        cBill.userData = { type: 'flutterCrossedBill' };
+        main3DGroup.add(cBill);
+        extraProps.push(cBill);
+
+      } else if (currentRuleIndex === 20) {
+        jailSpotLight.visible = true;
+        smileyObj1 = create3DSmiley(getRandomColor(), false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(0, -1.0, -0.2);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        jailProp = createSilverJailBars();
+        jailProp.position.set(0, 5.0, 1.2);
+        main3DGroup.add(jailProp);
+
+      } else if (currentRuleIndex === 21) {
+        const dualColors = getUniqueFourColors();
+        smileyObj1 = create3DSmiley(dualColors[0], false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.3, -1.2, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], false);
+        smileyObj2.scale.setScalar(baseSmileyScale);
+        smileyObj2.position.set(spanX * 1.3, -1.2, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+      } else if (currentRuleIndex === 22) {
+        const dualColors = getUniqueFourColors();
+        
+        smileyObj1 = create3DSmiley(dualColors[0], true);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(-spanX * 1.3, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(dualColors[1], false);
+        smileyObj2.scale.setScalar(baseSmileyScale);
+        smileyObj2.position.set(spanX * 1.3, -1.0, 1.0);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '20');
+          bill.position.set(-spanX * 1.3, -0.5, 0.5);
+          bill.userData = {
+            type: 'pay20FlyBill',
+            delay: i * 250,
+            startX: -spanX * 1.3,
+            endX: spanX * 1.3,
+            rotSpeed: 0.05 + Math.random() * 0.05
+          };
+          main3DGroup.add(bill);
+          extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 3) {
+        plusOneSpotLight.visible = true;
+        smileyObj1 = create3DSmiley(getRandomColor(), false); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(0, -1.0, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const d1 = createDice(); d1.position.set(-1.6, 0.8, 0.2); d1.userData = { type: 'spinningDice' };
+        const d2 = createDice(); d2.position.set(1.6, 0.8, 0.2); d2.userData = { type: 'spinningDice' };
+        main3DGroup.add(d1, d2); 
+        extraProps.push(d1, d2);
+
+        const goldenBoard = createGoldenPlusOneBoard(); 
+        goldenBoard.position.set(0, 0.8, 0.2); 
+        main3DGroup.add(goldenBoard); 
+
+      } else if (currentRuleIndex === 16) {
+        ovalBoardProp = createOvalBoard3D("LOS", "#16a34a"); ovalBoardProp.position.set(0, -1.2, 0.2); main3DGroup.add(ovalBoardProp);
+        smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(3.5, 4.0, 1.0); smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z); main3DGroup.add(smileyObj1);
+        for (let i = 0; i < 8; i++) {
+          const bill = createMoneyBill(false, '50'); bill.position.set(4.0 + Math.random(), 4.0 + Math.random(), -0.2);
+          bill.userData = { type: 'losBill', delay: 400 + i * 200, startX: 4.0 + Math.random() * 0.5, startY: 4.0 + Math.random() * 0.5, rotSpeed: 0.05 + Math.random() * 0.05 };
+          main3DGroup.add(bill); extraProps.push(bill);
+        }
+
+      } else if (currentRuleIndex === 9) {
+        if (selectedEdition === "world") {
+          // --- REGEL 9 WELTREISE: LACHENDER SMILEY MIT SONNENBRILLE SITZT AUF EINEM SONNENSTUHL UNTER EINEM SCHRÄG STEHENDEN SONNENSCHIRM, OBEN EINE SCHEINENDED SONNE ---
+          
+          // 1. Sonne oben im Bild
+          const sun = createSunMesh();
+          sun.position.set(0, 2.8, -0.5);
+          sun.scale.setScalar(0.7);
+          main3DGroup.add(sun);
+          extraProps.push(sun);
+
+          // 2. Schräg stehender Sonnenschirm
+          houseProp = createStandaloneUmbrella();
+          houseProp.position.set(0.6, -0.2, -0.2);
+          houseProp.scale.setScalar(0.95);
+          main3DGroup.add(houseProp);
+
+          // 3. Sonnenstuhl / Liegestuhl
+          const beachChair = createBeachChairMesh();
+          beachChair.position.set(0, -0.3, 0.6);
+          beachChair.rotation.y = Math.PI / 12;
+          beachChair.scale.setScalar(0.85);
+          main3DGroup.add(beachChair);
+
+          // 4. Lachender Smiley mit Sonnenbrille sitzt entspannt auf dem Stuhl
+          smileyObj1 = create3DSmiley(getRandomColor(), false, true);
+          smileyObj1.scale.setScalar(baseSmileyScale * 0.85);
+          smileyObj1.position.set(0, -0.25, 0.95);
+          smileyObj1.rotation.x = -Math.PI / 10; // Leicht nach hinten gelehnt
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y + 0.3, camera.position.z);
+          main3DGroup.add(smileyObj1);
+
+        } else {
+          smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-1.0, -1.0, 1.0); smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z); main3DGroup.add(smileyObj1);
+          houseProp = createDetailedHouse(); houseProp.scale.setScalar(1.1); houseProp.position.set(3.5, 4.0, 0.2); main3DGroup.add(houseProp);
+          for (let i = 0; i < 8; i++) {
+            const bill = createMoneyBill(false, '50'); bill.position.set(-1.0, -0.5, -0.2);
+            bill.userData = { type: 'houseBill', delay: 1200 + i * 200, speedX: 0.03 + Math.random() * 0.02, speedY: 0.04 + Math.random() * 0.02, rotSpeed: 0.05 + Math.random() * 0.05 };
+            main3DGroup.add(bill); extraProps.push(bill);
+          }
+        }
+
+      } else if (currentRuleIndex === 11) {
+        if (selectedEdition === "world") {
+          const dualColors = getUniqueFourColors();
+          smileyObj1 = create3DSmiley(dualColors[0], false);
+          smileyObj1.scale.setScalar(baseSmileyScale);
+          smileyObj1.position.set(-spanX * 1.2, -1.0, 1.0);
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+          smileyObj2 = create3DSmiley(dualColors[1], true);
+          smileyObj2.scale.setScalar(baseSmileyScale);
+          smileyObj2.position.set(spanX * 1.2, -1.0, 1.0);
+          smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+          main3DGroup.add(smileyObj1, smileyObj2);
+
+          airplaneProp = createAirplaneMesh();
+          airplaneProp.position.set(0, 1.5, 1.0);
+          main3DGroup.add(airplaneProp);
+
+          for (let i = 0; i < 7; i++) {
+            const bill = createMoneyBill(false, '100');
+            bill.position.set(spanX * 1.2, -0.5, 0.5);
+            bill.userData = {
+              type: 'flightPay100Bill',
+              delay: i * 220,
+              startX: spanX * 1.2,
+              endX: -spanX * 1.2,
+              rotSpeed: 0.05 + Math.random() * 0.05
+            };
+            main3DGroup.add(bill);
+            extraProps.push(bill);
+          }
+        } else {
+          smileyObj1 = create3DSmiley(getRandomColor(), true); 
+          smileyObj1.scale.setScalar(baseSmileyScale); 
+          smileyObj1.position.set(-spanX * 1.2, -1.0, 1.0); 
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z); 
+          main3DGroup.add(smileyObj1);
+
+          locomotiveProp = createLocomotive(); 
+          locomotiveProp.scale.setScalar(1.1); 
+          locomotiveProp.position.set(-6.0, -0.85, -2.0); 
+          locomotiveProp.rotation.y = 0; 
+          main3DGroup.add(locomotiveProp);
+
+          for (let i = 0; i < 7; i++) {
+            const bill = createMoneyBill(false, '50'); bill.position.set(spanX * 1.2, 3.5, -0.2);
+            bill.userData = { type: 'trainBill', delay: 800 + i * 350, startX: spanX * 1.2, startY: 3.5, targetX: -spanX * 1.2, targetY: -1.0, rotSpeed: 0.04 + Math.random() * 0.05 };
+            main3DGroup.add(bill); extraProps.push(bill);
+          }
+        }
+
+      } else if (currentRuleIndex === 25) {
+        if (selectedEdition === "world") {
+          smileyObj1 = create3DSmiley(getRandomColor(), false);
+          smileyObj1.scale.setScalar(baseSmileyScale);
+          smileyObj1.position.set(0, -1.0, 1.0);
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+          main3DGroup.add(smileyObj1);
+
+          airplaneProp = createAirplaneMesh();
+          airplaneProp.position.set(0, 0.8, 1.0);
+          main3DGroup.add(airplaneProp);
+
+          const voucherTicket = createVoucherTicketMesh();
+          voucherTicket.position.set(0, 2.0, 1.0);
+          voucherTicket.userData = { type: 'floatingVoucherTicket' };
+          main3DGroup.add(voucherTicket);
+          extraProps.push(voucherTicket);
+        } else {
+          const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+          const startX = -((3 * stepX) / 2);
+          dotsGroupObj = createWhiteSquares(4, startX, stepX); 
+          main3DGroup.add(dotsGroupObj);
+
+          const dualColors = getUniqueFourColors();
+          
+          smileyObj1 = create3DSmiley(dualColors[0], true); 
+          smileyObj1.scale.setScalar(smallScale); 
+          smileyObj1.position.set(startX + 0 * stepX, -1.3, 1.0); 
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+          smileyObj2 = create3DSmiley(dualColors[1], false); 
+          smileyObj2.scale.setScalar(smallScale); 
+          smileyObj2.position.set(startX + 3 * stepX, -1.3, 1.0); 
+          smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+          main3DGroup.add(smileyObj1, smileyObj2);
+
+          const trainCard = createTrainCardMesh(); 
+          trainCard.position.set(startX + 0 * stepX, -0.2, 0.2);
+          trainCard.userData = { type: 'trainCardFly', startX: startX + 0 * stepX, endX: startX + 3 * stepX };
+          main3DGroup.add(trainCard); 
+          extraProps.push(trainCard);
+        }
+
+      } else if (currentRuleIndex === 1) {
+        smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.0, 1.0); smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z); main3DGroup.add(smileyObj1);
+        const d1 = createDice(); d1.position.set(-1.6, 0.8, 0.2); const d2 = createDice(); d2.position.set(1.6, 0.8, 0.2); main3DGroup.add(d1, d2); extraProps.push(d1, d2);
+
+      } else if (currentRuleIndex === 4) {
+        jailCardSpotLight.visible = true;
+        smileyObj1 = create3DSmiley(getRandomColor(), true); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(0, -1.0, -0.2); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const card = createJailCardMesh(); 
+        card.position.set(0, 1.3, 0.2); 
+        main3DGroup.add(card); 
+        extraProps.push(card);
+
+        jailProp = createSilverJailBars(); 
+        jailProp.position.set(0, -0.8, 0.9); 
+        main3DGroup.add(jailProp); 
+
+      } else if (currentRuleIndex === 27) {
+        const stepX = Math.min(1.8, (spanX * 2.2) / 3);
+        const startX = -((3 * stepX) / 2);
+        dotsGroupObj = createWhiteSquares(4, startX, stepX); 
+        main3DGroup.add(dotsGroupObj);
+
+        const dualColors = getUniqueFourColors();
+
+        smileyObj1 = create3DSmiley(dualColors[0], true); 
+        smileyObj1.scale.setScalar(smallScale); 
+        smileyObj1.position.set(startX + stepX, -1.3, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const cross = createRedCross(); 
+        cross.position.set(startX + stepX, -1.3, 1.8); 
+        cross.scale.setScalar(0.4); 
+        main3DGroup.add(cross); 
+        extraCrosses.push(cross);
+
+        smileyObj2 = create3DSmiley(dualColors[1], false); 
+        smileyObj2.scale.setScalar(smallScale); 
+        smileyObj2.position.set(startX, -1.3, 1.0); 
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+        smileyObj2.userData.startX = startX; 
+        smileyObj2.userData.stepX = stepX; 
+        main3DGroup.add(smileyObj2);
+
+      } else {
+        smileyObj1 = create3DSmiley(getRandomColor(), false); 
+        smileyObj1.scale.setScalar(baseSmileyScale); 
+        smileyObj1.position.set(0, -1.0, 1.0); 
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+      }
+    }
+
+    function animateTears(smiley, elapsed) {
+      if (smiley && smiley.userData && smiley.userData.tears) {
+        smiley.userData.tears.forEach((tear) => {
+          const side = tear.userData.side;
+          const progress = ((elapsed * 0.003) + tear.userData.offset) % 1;
+          const startX = side * 0.85, endX = side * 2.5;
+          const currentX = startX + (endX - startX) * progress;
+          const currentY = 0.3 + Math.sin(progress * Math.PI) * 0.6 - (progress * 0.8);
+          const currentZ = 1.7 + progress * 0.3;
+          tear.position.set(currentX, currentY, currentZ);
+          const scale = Math.sin(progress * Math.PI);
+          tear.scale.set(1.2 * scale, 0.7 * scale, 0.7 * scale);
+          tear.rotation.z = side * progress * -1.2;
+        });
+      }
+    }
+
+    function animateThreeJS() {
+      requestAnimationFrame(animateThreeJS);
+      const time = performance.now();
+      
+      if (animStartTime === 0) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      const elapsed = time - animStartTime;
+      const spanX = getXSpan();
+
+      if (currentRuleIndex === 2 || currentRuleIndex === 15) {
+        if (smileyObj1) {
+          smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        }
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'bigFloating50Bill') {
+            bill.position.y = 1.5 + Math.sin(time * 0.005) * 0.12;
+            bill.rotation.z = Math.sin(time * 0.008) * 0.15;
+            bill.rotation.y = Math.cos(time * 0.006) * 0.15;
+          } else if (bill.userData.type === 'bankToSmileyBill' && elapsed > bill.userData.delay) {
+            const duration = 1400;
+            const p = ((elapsed - bill.userData.delay) % duration) / duration;
+            bill.position.x = bill.userData.startX + p * (bill.userData.targetX - bill.userData.startX);
+            bill.position.y = bill.userData.startY + p * (bill.userData.targetY - bill.userData.startY) + Math.sin(p * Math.PI) * 0.5;
+            bill.rotation.z += bill.userData.rotSpeed;
+            bill.rotation.x += bill.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 7 && smileyObj1) {
+        animateTears(smileyObj1, elapsed);
+        smileyObj1.position.set(0, -0.7 + Math.abs(Math.sin(time * 0.006)) * 0.4, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'bigFloating20Bill') {
+            bill.position.y = 1.5 + Math.sin(time * 0.005) * 0.12;
+            bill.rotation.z = Math.sin(time * 0.008) * 0.15;
+            bill.rotation.y = Math.cos(time * 0.006) * 0.15;
+          } else if (bill.userData.type === 'parkBill' && elapsed > bill.userData.delay) {
+            bill.position.x += bill.userData.speedX; 
+            bill.position.y += bill.userData.speedY;
+            bill.rotation.x += bill.userData.rotSpeed; 
+            bill.rotation.z += bill.userData.rotSpeed;
+            if (bill.position.x > 5.0) bill.position.set(0, -0.5, -0.2);
+          }
+        });
+
+      } else if (currentRuleIndex === 10 && smileyObj1 && smileyObj2) {
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.006)) * 0.5;
+        animateTears(smileyObj2, elapsed);
+        smileyObj2.position.y = -1.0;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        extraProps.forEach((prop) => {
+          if (prop.userData.type === 'parkCardArcFly') {
+            const dur = 2000;
+            const p = Math.min(1, elapsed / dur);
+            prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+            prop.position.y = 1.2 + Math.sin(p * Math.PI) * 1.4;
+            prop.rotation.y = p * Math.PI * 2;
+          }
+        });
+
+      } else if (currentRuleIndex === 12 && smileyObj1) {
+        animateTears(smileyObj1, elapsed);
+        smileyObj1.position.y = -1.0;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach((prop) => {
+          if (prop.userData.type === 'goetheCardArcFly') {
+            const dur = 2000;
+            const p = Math.min(1, elapsed / dur);
+            prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+            prop.position.y = 1.2 + Math.sin(p * Math.PI) * 1.4;
+            prop.rotation.y = p * Math.PI * 2;
+          } else if (prop.userData.type === 'bankToGoetheBill' && elapsed > prop.userData.delay) {
+            const duration = 1500;
+            const p = ((elapsed - prop.userData.delay) % duration) / duration;
+            prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+            prop.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+            prop.rotation.z += prop.userData.rotSpeed;
+            prop.rotation.x += prop.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 8 && smileyObj1 && jailProp) {
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        const totalDur = Math.max(speechDurationMs, 4000);
+        const flyStartThreshold = totalDur * 0.45;
+
+        if (elapsed < flyStartThreshold) {
+          jailProp.position.set(0, -0.5, 1.2);
+          jailProp.rotation.z = 0;
+        } else {
+          const flyProgress = Math.min(1, (elapsed - flyStartThreshold) / 1000);
+          const easeP = flyProgress * flyProgress;
+          jailProp.position.x = 0 + easeP * 8.0;
+          jailProp.position.y = -0.5 + easeP * 7.0;
+          jailProp.rotation.z = -easeP * Math.PI * 0.5;
+        }
+
+      } else if ((currentRuleIndex === 6 || currentRuleIndex === 18) && smileyObj1 && smileyObj2) {
+        animateTears(smileyObj2, elapsed);
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.006)) * 0.5;
+        smileyObj2.position.y = -1.0;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'halfRentFlyBill' && elapsed > bill.userData.delay) {
+            const duration = 1500;
+            const p = ((elapsed - bill.userData.delay) % duration) / duration;
+            bill.position.x = bill.userData.startX + p * (bill.userData.endX - bill.userData.startX);
+            bill.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+            bill.rotation.z += bill.userData.rotSpeed;
+            bill.rotation.x += bill.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 5 && smileyObj1 && smileyObj2) {
+        animateTears(smileyObj2, elapsed);
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+        smileyObj2.position.y = -1.0 + Math.abs(Math.sin(time * 0.005 + 0.5)) * 0.2;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'rentFlyBill' && elapsed > bill.userData.delay) {
+            const duration = 1400;
+            const p = ((elapsed - bill.userData.delay) % duration) / duration;
+            bill.position.x = bill.userData.startX + p * (bill.userData.endX - bill.userData.startX);
+            bill.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+            bill.rotation.z += bill.userData.rotSpeed;
+            bill.rotation.x += bill.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 13 && smileyObj1) {
+        const waypoints = smileyObj1.userData.waypoints;
+        const totalSteps = waypoints.length - 1;
+        const durPerStep = 700;
+        const stepIndex = Math.min(totalSteps - 1, Math.floor(elapsed / durPerStep));
+        const stepProgress = Math.min(1, (elapsed - stepIndex * durPerStep) / durPerStep);
+
+        const fromX = waypoints[stepIndex];
+        const toX = waypoints[stepIndex + 1];
+
+        smileyObj1.position.x = fromX + stepProgress * (toX - fromX);
+        smileyObj1.position.y = -1.3 + Math.sin(stepProgress * Math.PI) * 1.2;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        const onLosStep = (stepIndex === smileyObj1.userData.losIndex);
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'rule13LosBill') {
+            if (onLosStep) {
+              const flyElapsed = elapsed - (stepIndex * durPerStep) - bill.userData.delay;
+              if (flyElapsed > 0) {
+                const p = Math.min(1, flyElapsed / 1200);
+                bill.position.x = bill.userData.startX + p * 3.5;
+                bill.position.y = bill.userData.startY + p * 3.0 + Math.sin(p * Math.PI) * 0.8;
+                bill.rotation.z += bill.userData.rotSpeed;
+                bill.rotation.x += bill.userData.rotSpeed;
+              } else {
+                bill.position.set(bill.userData.startX, -1.0, 0.5);
+              }
+            } else if (stepIndex > smileyObj1.userData.losIndex) {
+              const p = 1;
+              bill.position.x = bill.userData.startX + p * 3.5;
+              bill.position.y = bill.userData.startY + p * 3.0;
+            } else {
+              bill.position.set(bill.userData.startX, -1.0, 0.5);
+            }
+          }
+        });
+
+      } else if (currentRuleIndex === 17 && smileyObj1 && smileyObj2) {
+        animateTears(smileyObj2, elapsed);
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+        smileyObj2.position.y = -1.0;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        extraProps.forEach((prop) => {
+          if (prop.userData.type === 'cardToLeftBack') {
+            const dur = 2000;
+            const p = Math.min(1, elapsed / dur);
+            prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+            prop.position.y = 1.2 + Math.sin(p * Math.PI) * 1.2;
+            prop.rotation.y = p * Math.PI * 2;
+          } else if (prop.userData.type === 'buyStreetBill' && elapsed > prop.userData.delay) {
+            const duration = 1500;
+            const p = ((elapsed - prop.userData.delay) % duration) / duration;
+            prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+            prop.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+            prop.rotation.z += prop.userData.rotSpeed;
+            prop.rotation.x += prop.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 19 && smileyObj1) {
+        smileyObj1.position.y = -1.2 + Math.abs(Math.sin(time * 0.006)) * 0.3;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        multiSmileys.forEach((s) => {
+          animateTears(s, elapsed);
+          s.position.y = (s.position.y > 1.8 ? 2.1 : 1.5) + Math.sin(time * 0.004 + s.userData.floatOffset) * 0.1;
+          s.lookAt(camera.position.x, s.position.y, camera.position.z);
+        });
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'rule19Flutter10Bill' && elapsed > bill.userData.delay) {
+            const duration = 1600;
+            const p = ((elapsed - bill.userData.delay) % duration) / duration;
+            bill.position.x = bill.userData.startX + p * (0 - bill.userData.startX);
+            bill.position.y = bill.userData.startY + p * (-1.2 - bill.userData.startY) + Math.sin(p * Math.PI) * 0.5;
+            bill.rotation.z += bill.userData.rotSpeed;
+            bill.rotation.x += bill.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 21 && smileyObj1 && smileyObj2) {
+        const dur = 2200;
+        const p = Math.min(1, elapsed / dur);
+        const startX1 = -spanX * 1.3, endX1 = spanX * 1.3;
+        const startX2 = spanX * 1.3, endX2 = -spanX * 1.3;
+
+        smileyObj1.position.x = startX1 + p * (endX1 - startX1);
+        smileyObj1.position.z = 1.0 + Math.sin(p * Math.PI) * 0.8;
+        smileyObj1.position.y = -1.2 + Math.abs(Math.sin(p * Math.PI * 3)) * 0.3;
+
+        smileyObj2.position.x = startX2 + p * (endX2 - startX2);
+        smileyObj2.position.z = 1.0 - Math.sin(p * Math.PI) * 0.8;
+        smileyObj2.position.y = -1.2 + Math.abs(Math.sin(p * Math.PI * 3)) * 0.3;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+      } else if (currentRuleIndex === 22 && smileyObj1 && smileyObj2) {
+        animateTears(smileyObj1, elapsed);
+        smileyObj1.position.y = -1.0;
+        smileyObj2.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'pay20FlyBill' && elapsed > bill.userData.delay) {
+            const duration = 1400;
+            const p = ((elapsed - bill.userData.delay) % duration) / duration;
+            bill.position.x = bill.userData.startX + p * (bill.userData.endX - bill.userData.startX);
+            bill.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+            bill.rotation.z += bill.userData.rotSpeed;
+            bill.rotation.x += bill.userData.rotSpeed * 0.5;
+          }
+        });
+
+      } else if (currentRuleIndex === 23 && multiSmileys.length === 4) {
+        multiSmileys.forEach((s, idx) => {
+          if (idx !== 1) animateTears(s, elapsed);
+          const hop = Math.abs(Math.sin(time * 0.006 + idx * 0.8)) * 0.3;
+          s.position.y = -1.3 + hop;
+          s.lookAt(camera.position.x, s.position.y, camera.position.z);
+        });
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'pottFlutterBill' && elapsed > bill.userData.delay) {
+            bill.position.y -= bill.userData.speedY;
+            bill.rotation.z = Math.sin(time * 0.005 + bill.userData.delay) * 0.3;
+            bill.rotation.x = Math.cos(time * 0.004 + bill.userData.delay) * 0.3;
+            if (bill.position.y < -1.2) {
+              bill.position.y = 4.0 + Math.random() * 1.5;
+              bill.position.x = bill.userData.targetX + (Math.random() - 0.5) * 0.4;
+            }
+          }
+        });
+
+      } else if (currentRuleIndex === 24 && multiSmileys.length === 4 && jailProp) {
+        multiSmileys.forEach((s, idx) => {
+          animateTears(s, idx);
+          const hop = Math.abs(Math.sin(time * 0.005 + idx * 0.7)) * 0.25;
+          s.position.y = -1.3 + hop;
+          s.lookAt(camera.position.x, s.position.y, camera.position.z);
+        });
+
+        if (elapsed < 1800) {
+          jailProp.position.y = 5.0;
+        } else {
+          const dropProgress = Math.min(1, (elapsed - 1800) / 400);
+          jailProp.position.y = 5.0 + dropProgress * (-0.5 - 5.0);
+        }
+
+      } else if (currentRuleIndex === 25) {
+        if (selectedEdition === "world") {
+          if (smileyObj1) {
+            smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.005)) * 0.3;
+            smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+          }
+
+          if (airplaneProp) {
+            const orbitRadiusX = spanX * 1.4;
+            const orbitRadiusZ = 1.2;
+            const orbitSpeed = 0.002;
+            const angle = time * orbitSpeed;
+
+            airplaneProp.position.x = Math.sin(angle) * orbitRadiusX;
+            airplaneProp.position.z = 1.0 + Math.cos(angle) * orbitRadiusZ;
+            airplaneProp.position.y = 0.8 + Math.sin(time * 0.003) * 0.2;
+
+            airplaneProp.rotation.x = 0;
+            airplaneProp.rotation.y = -angle;
+            airplaneProp.rotation.z = Math.sin(angle) * 0.15;
+          }
+
+          extraProps.forEach((prop) => {
+            if (prop.userData.type === 'floatingVoucherTicket') {
+              prop.position.y = 2.0 + Math.sin(time * 0.004) * 0.15;
+              prop.rotation.z = Math.sin(time * 0.006) * 0.12;
+              prop.rotation.y = Math.cos(time * 0.005) * 0.15;
+            }
+          });
+        } else if (smileyObj1 && smileyObj2) {
+          animateTears(smileyObj1, elapsed);
+          smileyObj1.position.y = -1.3 + Math.abs(Math.sin(time * 0.005)) * 0.2;
+          smileyObj2.position.y = -1.3 + Math.abs(Math.sin(time * 0.005 + 0.5)) * 0.2;
+
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+          smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+          extraProps.forEach((prop) => {
+            if (prop.userData.type === 'trainCardFly') {
+              const duration = 2500;
+              const p = Math.min(1, elapsed / duration);
+              prop.position.x = prop.userData.startX + p * (prop.userData.endX - prop.userData.startX);
+              prop.position.y = -0.2 + Math.sin(p * Math.PI) * 1.5;
+              prop.rotation.y = p * Math.PI * 4;
+            }
+          });
+        }
+
+      } else if (currentRuleIndex === 26 && smileyObj1) {
+        animateTears(smileyObj1, elapsed);
+        const duration = 2000;
+        const p = Math.min(1, elapsed / duration);
+        smileyObj1.position.x = smileyObj1.userData.startX + p * (smileyObj1.userData.endX - smileyObj1.userData.startX);
+        smileyObj1.position.y = -1.3 + Math.sin(p * Math.PI) * 1.2;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach((prop) => {
+          if (prop.userData.type === 'orbitDice') {
+            prop.position.x = smileyObj1.position.x + Math.sin(time * 0.006) * 0.8;
+            prop.position.z = smileyObj1.position.z + Math.cos(time * 0.006) * 0.8;
+            prop.position.y = smileyObj1.position.y + 1.2 + Math.sin(time * 0.008) * 0.2;
+            prop.rotation.x += 0.03;
+            prop.rotation.y += 0.04;
+          }
+        });
+
+      } else if (currentRuleIndex === 27 && smileyObj1 && smileyObj2) {
+        animateTears(smileyObj1, elapsed);
+        smileyObj1.position.y = -1.3 + Math.abs(Math.sin(time * 0.006)) * 0.2;
+        if (extraCrosses[0]) extraCrosses[0].position.y = smileyObj1.position.y;
+
+        const startX = smileyObj2.userData.startX;
+        const stepX = smileyObj2.userData.stepX;
+
+        if (elapsed < 1200) {
+          const p = elapsed / 1200;
+          smileyObj2.position.x = startX + p * (startX + 2 * stepX - startX);
+          smileyObj2.position.y = -1.3 + Math.sin(p * Math.PI) * 1.8;
+        } else if (elapsed < 2400) {
+          const p = (elapsed - 1200) / 1200;
+          smileyObj2.position.x = (startX + 2 * stepX) + p * (startX + 3 * stepX - (startX + 2 * stepX));
+          smileyObj2.position.y = -1.3 + Math.sin(p * Math.PI) * 1.8;
+        } else {
+          const p = (elapsed - 2400) / 1000;
+          smileyObj2.position.x = (startX + 3 * stepX) + p * 3.0;
+          smileyObj2.position.y = -1.3 + Math.abs(Math.sin(p * 4 * Math.PI)) * 0.5;
+        }
+
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+      } else if (currentRuleIndex === 28 && smileyObj1) {
+        const p = Math.min(1, elapsed / 1000);
+        if (p < 1) {
+          smileyObj1.position.set(-2.0 + p * 2.0, 4.0 + p * (-0.7 - 4.0) + Math.sin(p * Math.PI) * 2.0, 1.0);
+        } else {
+          smileyObj1.position.set(0, -0.7 + Math.abs(Math.sin(time * 0.006)) * 0.4, 1.0);
+        }
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'flutterCrossedBill') {
+            bill.position.y = 1.2 + Math.sin(time * 0.005) * 0.15;
+            bill.rotation.z = Math.sin(time * 0.008) * 0.2;
+          }
+        });
+
+      } else if (currentRuleIndex === 20 && smileyObj1 && jailProp) {
+        if (elapsed < 1800) {
+          smileyObj1.userData.setSadState(false);
+          smileyObj1.position.y = -1.0 + Math.abs(Math.sin(elapsed * 0.008)) * 0.6;
+          jailProp.position.y = 5.0;
+        } else {
+          const dropProgress = Math.min(1, (elapsed - 1800) / 400);
+          jailProp.position.y = 5.0 + dropProgress * (-0.5 - 5.0);
+          smileyObj1.position.y = -1.0;
+          smileyObj1.userData.setSadState(true);
+          animateTears(smileyObj1, elapsed - 2200);
+        }
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+      } else if (smileyObj1 && currentRuleIndex !== 16 && currentRuleIndex !== 13 && currentRuleIndex !== 28 && currentRuleIndex !== 5 && currentRuleIndex !== 6 && currentRuleIndex !== 18 && currentRuleIndex !== 8 && currentRuleIndex !== 10 && currentRuleIndex !== 12 && currentRuleIndex !== 17 && currentRuleIndex !== 19 && currentRuleIndex !== 22) {
+        if (currentRuleIndex !== 11 || selectedEdition !== "world") {
+          if (currentRuleIndex !== 9 || selectedEdition !== "world") animateTears(smileyObj1, elapsed);
+        }
+        if (currentRuleIndex === 9 && selectedEdition === "world") {
+          // Entspanntes leichtes Wippen auf der Sonnenliege
+          smileyObj1.position.y = -0.25 + Math.sin(time * 0.003) * 0.04;
+        } else {
+          smileyObj1.position.y = -0.6 + Math.abs(Math.sin(time * 0.004)) * 0.15;
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        }
+      }
+
+      if (smileyObj2 && currentRuleIndex !== 21 && currentRuleIndex !== 25 && currentRuleIndex !== 27 && currentRuleIndex !== 14 && currentRuleIndex !== 5 && currentRuleIndex !== 6 && currentRuleIndex !== 18 && currentRuleIndex !== 10 && currentRuleIndex !== 17 && currentRuleIndex !== 19 && currentRuleIndex !== 22) {
+        animateTears(smileyObj2, elapsed);
+        smileyObj2.position.y = -1.0 + Math.abs(Math.sin(time * 0.004 + 0.5)) * 0.3;
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+      }
+
+      if (currentRuleIndex === 16 && smileyObj1) {
+        const p = Math.min(1, elapsed / 1000);
+        if (p < 1) {
+          smileyObj1.position.set(3.5 + p * (0 - 3.5), 4.0 + p * (-0.7 - 4.0) + Math.sin(p * Math.PI) * 2.0, 1.0);
+        } else {
+          smileyObj1.position.set(0, -0.7 + Math.abs(Math.sin(time * 0.006)) * 0.4, 1.0);
+        }
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach((bill) => {
+          if (bill.userData.type === 'losBill' && elapsed > bill.userData.delay) {
+            const billP = Math.min(1, (elapsed - bill.userData.delay) / 1000);
+            bill.position.x = bill.userData.startX + billP * (smileyObj1.position.x - bill.userData.startX);
+            bill.position.y = bill.userData.startY + billP * (smileyObj1.position.y - bill.userData.startY);
+            bill.rotation.z += bill.userData.rotSpeed;
+            if (billP >= 1) { bill.position.set(4.0 + Math.random() * 0.5, 4.0 + Math.random() * 0.5, -0.2); bill.userData.delay = elapsed + Math.random() * 300; }
+          }
+        });
+
+      } else if (currentRuleIndex === 9) {
+        if (selectedEdition === "world") {
+          // --- ANIMATION WELTREISE REGEL 9: Sonne rotiert sanft, Schirm pulsiert leicht ---
+          extraProps.forEach((prop) => {
+            if (prop.userData && prop.userData.isSun) {
+              prop.rotation.z = time * 0.001;
+            }
+          });
+        } else if (houseProp) {
+          const p = Math.min(1, elapsed / 1200);
+          houseProp.position.set(3.5 + p * (1.2 - 3.5), 4.0 + p * (-0.8 - 4.0) + Math.sin(p * Math.PI) * 1.5, 0.2);
+          houseProp.rotation.y = (1 - p) * Math.PI * 2 + Math.PI / 6;
+          if (smileyObj1) smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+          extraProps.forEach((bill) => {
+            if (bill.userData.type === 'houseBill' && elapsed > bill.userData.delay) {
+              bill.position.x += bill.userData.speedX; bill.position.y += bill.userData.speedY;
+              bill.rotation.x += bill.userData.rotSpeed; bill.rotation.z += bill.userData.rotSpeed;
+              if (bill.position.x > 4.5 || bill.position.y > 4.5) bill.position.set(-1.0, -0.5, -0.2);
+            }
+          });
+        }
+
+      } else if (currentRuleIndex === 11) {
+        if (selectedEdition === "world") {
+          if (airplaneProp) {
+            const orbitRadiusX = spanX * 1.5;
+            const orbitRadiusZ = 1.2;
+            const orbitSpeed = 0.002;
+            const angle = time * orbitSpeed;
+
+            airplaneProp.position.x = Math.sin(angle) * orbitRadiusX;
+            airplaneProp.position.z = 1.2 + Math.cos(angle) * orbitRadiusZ;
+            airplaneProp.position.y = 1.5 + Math.sin(time * 0.003) * 0.25;
+
+            airplaneProp.rotation.x = 0;
+            airplaneProp.rotation.y = -angle;
+            airplaneProp.rotation.z = Math.sin(angle) * 0.15;
+          }
+
+          if (smileyObj1) {
+            smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.006)) * 0.4;
+            smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+          }
+          if (smileyObj2) {
+            animateTears(smileyObj2, elapsed);
+            smileyObj2.position.y = -1.0;
+            smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+          }
+
+          extraProps.forEach((bill) => {
+            if (bill.userData.type === 'flightPay100Bill' && elapsed > bill.userData.delay) {
+              const duration = 1500;
+              const p = ((elapsed - bill.userData.delay) % duration) / duration;
+              bill.position.x = bill.userData.startX + p * (bill.userData.endX - bill.userData.startX);
+              bill.position.y = -0.5 + Math.sin(p * Math.PI) * 0.8;
+              bill.rotation.z += bill.userData.rotSpeed;
+              bill.rotation.x += bill.userData.rotSpeed * 0.5;
+            }
+          });
+        } else if (locomotiveProp) {
+          const duration = 5500;
+          const p = Math.min(1, elapsed / duration);
+          locomotiveProp.position.x = -6.0 + p * 12.0;
+          locomotiveProp.position.y = -0.85;
+          if (smileyObj1) smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+          extraProps.forEach((bill) => {
+            if (bill.userData.type === 'trainBill' && elapsed > bill.userData.delay) {
+              const billP = Math.min(1, (elapsed - bill.userData.delay) / 1400);
+              bill.position.x = bill.userData.startX + billP * (bill.userData.targetX - bill.userData.startX);
+              bill.position.y = bill.userData.startY + billP * (bill.userData.targetY - bill.userData.startY) + Math.sin(billP * Math.PI) * 0.5;
+              bill.rotation.z += bill.userData.rotSpeed;
+              bill.rotation.x += bill.userData.rotSpeed;
+
+              if (billP >= 1) {
+                bill.position.set(spanX * 1.2, 3.5, -0.2);
+                bill.userData.delay = elapsed + Math.random() * 400;
+              }
+            }
+          });
+        }
+
+      } else {
+        extraProps.forEach((prop, idx) => {
+          if (prop.userData && prop.userData.type === 'spinningDice') {
+            prop.rotation.x += 0.02; prop.rotation.y += 0.03;
+          } else if (prop.userData && prop.userData.speed) {
+            prop.position.y -= prop.userData.speed; prop.position.x += Math.sin(time * 0.003 + prop.userData.phase) * 0.012;
+            prop.rotation.x = Math.sin(time * 0.004 + prop.userData.phase) * 0.6; prop.rotation.z = Math.cos(time * 0.003 + prop.userData.phase) * 0.4;
+            prop.rotation.y += prop.userData.rotSpeedY;
+            if (prop.position.y < -2.8) prop.position.y = 2.8;
+          } else if (prop.children.length > 0 && prop.children[0].geometry && prop.children[0].geometry.type === 'BoxGeometry') {
+            prop.rotation.x = time * 0.003 + idx; prop.rotation.y = time * 0.004 + idx; prop.rotation.z = Math.sin(time * 0.002) * 0.2;
+          } else if (prop.geometry && prop.geometry.type === 'BoxGeometry') {
+            prop.rotation.x = time * 0.002 + idx; prop.rotation.y = time * 0.003 + idx;
+          } else {
+            prop.rotation.y = Math.sin(time * 0.002 + idx) * 0.2;
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animateThreeJS);
+
+    function onWindowResize() {
+      const size = getViewportSize();
+      adjustCameraViewport(); 
+      renderer.setSize(size.width, size.height); 
+      introRenderer.setSize(size.width, size.height);
+      update3DScene();
+    }
+
+    window.addEventListener('resize', onWindowResize);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(onWindowResize, 200);
+    });
+
+    // --- AUDIO & SPRACHAUSGABE ---
+    function getAudioContext() {
+      if (!audioCtx) { const AudioContext = window.AudioContext || window.webkitAudioContext; audioCtx = new AudioContext(); }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSirenAlarm(callback) {
+      try {
+        const ctx = getAudioContext(), now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(950, now + 0.4);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.8); osc.frequency.linearRampToValueAtTime(950, now + 1.2);
+        gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+        gain.gain.setValueAtTime(0.3, now + 1.1); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 1.3);
+        setTimeout(callback, 1300);
+      } catch (e) { callback(); }
+    }
+
+    function speak(text, onCompleteCallback) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "de-DE"; 
+        utterance.rate = 1.1;
+        utterance.pitch = 1.1;
+
+        speechDurationMs = Math.max(3000, (text.length / 11) * 1000);
+
+        let hasEnded = false;
+        const safeComplete = () => {
+          if (!hasEnded) {
+            hasEnded = true;
+            if (onCompleteCallback) onCompleteCallback();
+          }
+        };
+
+        utterance.onend = safeComplete;
+        utterance.onerror = safeComplete;
+
+        const voices = window.speechSynthesis.getVoices();
+        let selectedVoice = voices.find(v => v.lang.startsWith("de") && v.name.includes("Google") && !v.name.toLowerCase().includes("male"));
+        if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith("de") && (v.name.includes("Katja") || v.name.includes("Marlene") || v.name.includes("Anna") || v.name.includes("Female")));
+        if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith("de"));
+        if (selectedVoice) utterance.voice = selectedVoice;
+
+        window.speechSynthesis.speak(utterance);
+        setTimeout(safeComplete, speechDurationMs + 1500);
+      } else {
+        if (onCompleteCallback) setTimeout(onCompleteCallback, 3000);
+      }
+    }
+
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+    function clearApp() { document.getElementById("app").innerHTML = ""; }
+
+    function initTestSequence() {
+      testCurrentIndex = 0;
+      const count = getRuleCardsCount();
+      testRuleSequence = Array.from({length: count}, (_, i) => i + 1);
+    }
+
+    function renderSetupScreen() {
+      clearApp();
+      hideStreetNameOverlay();
+      const app = document.getElementById("app");
+
+      const testBtn = document.createElement("button"); 
+      testBtn.className = "btn btn-test"; 
+      testBtn.innerText = "Test Modus starten";
+      testBtn.onclick = function() { startTestMode(); };
+
+      const title = document.createElement("h1"); title.innerText = "Strassen-Baron";
+
+      // EDITION WÄHLEN DROPDOWN
+      const editionContainer = document.createElement("div");
+      editionContainer.style.marginBottom = "15px";
+      const editionLabel = document.createElement("label");
+      editionLabel.innerText = "Monopoly-Version wählen: ";
+      editionLabel.style.fontWeight = "bold";
+      editionLabel.style.color = "#00fff5";
+
+      const editionSelect = document.createElement("select");
+      editionSelect.id = "edition_select";
+
+      const optOrig = document.createElement("option");
+      optOrig.value = "original";
+      optOrig.innerText = "Original";
+      if (selectedEdition === "original") optOrig.selected = true;
+
+      const optWorld = document.createElement("option");
+      optWorld.value = "world";
+      optWorld.innerText = "Reise um die Welt";
+      if (selectedEdition === "world") optWorld.selected = true;
+
+      editionSelect.appendChild(optOrig);
+      editionSelect.appendChild(optWorld);
+      editionSelect.onchange = function() {
+        selectedEdition = this.value;
+      };
+
+      editionContainer.appendChild(editionLabel);
+      editionContainer.appendChild(editionSelect);
+
+      const sliderContainer = document.createElement("div"); sliderContainer.className = "slider-container";
+
+      const minGroup = document.createElement("div"); minGroup.className = "slider-group";
+      const minLabel = document.createElement("label"); minLabel.innerHTML = 'Minimale Buzzern-Anzahl: <span class="slider-value" id="min_val">' + minBuzzerClicks + '</span>';
+      const minSlider = document.createElement("input"); minSlider.type = "range"; minSlider.min = "1"; minSlider.max = "10"; minSlider.value = minBuzzerClicks; minSlider.id = "min_buzzer";
+      minGroup.appendChild(minLabel); minGroup.appendChild(minSlider);
+
+      const maxGroup = document.createElement("div"); maxGroup.className = "slider-group";
+      const maxLabel = document.createElement("label"); maxLabel.innerHTML = 'Maximale Buzzern-Anzahl: <span class="slider-value" id="max_val">' + maxBuzzerClicks + '</span>';
+      const maxSlider = document.createElement("input"); maxSlider.type = "range"; maxSlider.min = "1"; maxSlider.max = "10"; maxSlider.value = maxBuzzerClicks; maxSlider.id = "max_buzzer";
+      maxGroup.appendChild(maxLabel); maxGroup.appendChild(maxSlider);
+
+      minSlider.oninput = function() {
+        if (parseInt(this.value) > parseInt(maxSlider.value)) { maxSlider.value = this.value; document.getElementById("max_val").innerText = this.value; }
+        document.getElementById("min_val").innerText = this.value;
+      };
+      maxSlider.oninput = function() {
+        if (parseInt(this.value) < parseInt(minSlider.value)) { minSlider.value = this.value; document.getElementById("min_val").innerText = this.value; }
+        document.getElementById("max_val").innerText = this.value;
+      };
+
+      sliderContainer.appendChild(minGroup); sliderContainer.appendChild(maxGroup);
+
+      app.appendChild(testBtn); 
+      app.appendChild(title); 
+      app.appendChild(editionContainer);
+      app.appendChild(sliderContainer);
+
+      const label = document.createElement("p"); label.innerText = "Anzahl der Spieler eingeben (2-8):";
+      const input = document.createElement("input"); input.type = "number"; input.value = numPlayers; input.min = "2"; input.max = "8"; input.id = "player_count";
+
+      const btn = document.createElement("button"); btn.className = "btn"; btn.innerText = "Weiter zur Namenseingabe";
+
+      function submit() {
+        const val = parseInt(input.value);
+        if (val >= 2 && val <= 8) {
+          numPlayers = val;
+          minBuzzerClicks = parseInt(minSlider.value);
+          maxBuzzerClicks = parseInt(maxSlider.value);
+          renderNameInputScreen();
+        }
+      }
+
+      btn.onclick = submit; input.onkeydown = (e) => { if (e.key === "Enter") submit(); };
+
+      app.appendChild(label); 
+      app.appendChild(input); 
+      app.appendChild(document.createElement("br")); 
+      app.appendChild(btn);
+      input.focus();
+    }
+
+    function renderNameInputScreen() {
+      clearApp();
+      hideStreetNameOverlay();
+      const app = document.getElementById("app");
+
+      const title = document.createElement("h1"); title.innerText = "Spielernamen";
+      const desc = document.createElement("p"); desc.innerText = "Gib die Namen der Spieler ein:";
+
+      const namesContainer = document.createElement("div");
+      namesContainer.className = "player-names-container";
+
+      for (let i = 0; i < numPlayers; i++) {
+        const row = document.createElement("div");
+        row.className = "player-name-row";
+
+        const lbl = document.createElement("label");
+        lbl.innerText = `Spieler ${i + 1}:`;
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "player-name-input";
+        nameInput.value = playerNames[i] || `Spieler ${i + 1}`;
+        nameInput.placeholder = `Spieler ${i + 1}`;
+
+        row.appendChild(lbl);
+        row.appendChild(nameInput);
+        namesContainer.appendChild(row);
+      }
+
+      const startBtn = document.createElement("button");
+      startBtn.className = "btn";
+      startBtn.innerText = "Spiel Starten";
+
+      startBtn.onclick = function() {
+        const inputs = document.querySelectorAll(".player-name-input");
+        playerNames = [];
+        inputs.forEach((inp, idx) => {
+          const val = inp.value.trim();
+          playerNames.push(val !== "" ? val : `Spieler ${idx + 1}`);
+        });
+
+        isTestMode = false;
+        currentPlayerIndex = Math.floor(Math.random() * numPlayers);
+        skipNextPlayer = false; 
+        playAgainSamePlayer = false; 
+        totalBuzzerClicks = 0;
+
+        startStrassenbaronGame();
+      };
+
+      const backBtn = document.createElement("button");
+      backBtn.className = "btn";
+      backBtn.style.marginLeft = "10px";
+      backBtn.innerText = "Zurück";
+      backBtn.onclick = renderSetupScreen;
+
+      app.appendChild(title);
+      app.appendChild(desc);
+      app.appendChild(namesContainer);
+      app.appendChild(startBtn);
+      app.appendChild(backBtn);
+    }
+
+    function startTestMode() {
+      isTestMode = true;
+      numPlayers = 4;
+      playerNames = ["Spieler 1", "Spieler 2", "Spieler 3", "Spieler 4"];
+      currentPlayerIndex = 0;
+      initTestSequence();
+      startStrassenbaronGame();
+    }
+
+    function startStrassenbaronGame() {
+      clearApp();
+      hideStreetNameOverlay();
+      const app = document.getElementById("app");
+      buzzerClickCount = 0; totalBuzzerClicks = 0; nextChaosTarget = getRandomChaosTarget(); skipNextPlayer = false; playAgainSamePlayer = false;
+      if (isTestMode) {
+        initTestSequence();
+      } else {
+        generateShuffledRuleSequence();
+      }
+
+      const edTitle = selectedEdition === "world" ? " (Weltreise)" : "";
+      const title = document.createElement("h1"); title.innerText = "Strassen-Baron" + edTitle + (isTestMode ? " (TEST)" : "");
+      const header = document.createElement("h2"); header.id = "player_display"; header.innerText = `${getCurrentPlayerName()} ist am Zug`;
+
+      const base = document.createElement("div"); base.className = "buzzer-base";
+      const buzzer = document.createElement("div"); buzzer.className = "buzzer"; buzzer.innerText = "BUZZER";
+      buzzer.onclick = function() { handleBuzzerClick(this); };
+      base.appendChild(buzzer);
+
+      const backBtn = document.createElement("button"); backBtn.className = "btn"; backBtn.innerText = "Einstellungen"; backBtn.onclick = renderSetupScreen;
+
+      app.appendChild(title); app.appendChild(header); app.appendChild(base); app.appendChild(backBtn);
+      speak(`${getCurrentPlayerName()}`);
+    }
+
+    function triggerChaosSequence(ruleIndex, ruleText, targetStreetName = null) {
+      const splashOverlay = document.getElementById("splash-overlay");
+      const smiley3dOverlay = document.getElementById("smiley-3d-overlay");
+
+      currentRuleIndex = ruleIndex;
+
+      adjustCameraViewport(); renderer.setSize(window.innerWidth, window.innerHeight); update3DScene();
+      
+      animStartTime = 0;
+
+      smiley3dOverlay.classList.add("show"); splashOverlay.classList.add("show");
+
+      playSirenAlarm(() => {
+        splashOverlay.classList.remove("show");
+        animStartTime = performance.now();
+
+        if (targetStreetName) {
+          showStreetNameOverlay(targetStreetName);
+        } else {
+          hideStreetNameOverlay();
+        }
+
+        speak(ruleText, () => {
+          smiley3dOverlay.classList.remove("show");
+          hideStreetNameOverlay();
+        });
+      });
+    }
+
+    function triggerChaosRule() {
+      let curName = getCurrentPlayerName();
+
+      let playerYIndex = Math.floor(Math.random() * numPlayers);
+      while (playerYIndex === currentPlayerIndex && numPlayers > 1) { 
+        playerYIndex = Math.floor(Math.random() * numPlayers); 
+      }
+      let nameY = playerNames[playerYIndex] || `Spieler ${playerYIndex + 1}`;
+
+      let playerAIndex = Math.floor(Math.random() * numPlayers);
+      let playerBIndex = Math.floor(Math.random() * numPlayers);
+      while (playerBIndex === playerAIndex && numPlayers > 1) { 
+        playerBIndex = Math.floor(Math.random() * numPlayers); 
+      }
+      let nameA = playerNames[playerAIndex] || `Spieler ${playerAIndex + 1}`;
+      let nameB = playerNames[playerBIndex] || `Spieler ${playerBIndex + 1}`;
+
+      // Kartenauswahl je nach gewählter Edition
+      const ruleStreets = selectedEdition === "world" ? WORLD_DESTINATIONS : ORIGINAL_STREETS;
+      const wordStreet = selectedEdition === "world" ? "Ziel" : "Strasse";
+      const wordStreets = selectedEdition === "world" ? "Ziele" : "Strassen";
+
+      // Zufällige Karte ziehen für Regel 10 und Regel 12
+      currentRule10Street = ruleStreets[Math.floor(Math.random() * ruleStreets.length)];
+      currentRule12Street = ruleStreets[Math.floor(Math.random() * ruleStreets.length)];
+
+      const rule9Text = selectedEdition === "world"
+        ? `Achtung Chaos-Regel! ${curName} macht mal Urlaub und tut einfach nix. Zug beendet.`
+        : `Achtung Chaos-Regel! ${curName} darf ein Haus fuer 50 für ein beliebiges ${wordStreet} kaufen!`;
+
+      const rule11Text = selectedEdition === "world"
+        ? `Achtung Chaos-Regel! ${curName} geht sofort auf das naechste Fernflugfeld in Laufrichtung und dann zu einem Ziel seiner Wahl. ${nameY} zahlt den Flug zum halben Preis!`
+        : `Achtung Chaos-Regel! ${curName}, Verkauf ein Bahnhof fuer 50 Euro an ${nameY}!`;
+
+      const rule23Text = selectedEdition === "world"
+        ? `Achtung Chaos-Regel! Alle zahlen 10 Euro pro ${wordStreet} in den Pott. Dann wirft jeder mit 2 Würfeln. Höchster Wurf gewinnt alles, bei Gleichstand wird geteilt!`
+        : `Achtung Chaos-Regel! Alle zahlen 5 Euro pro ${wordStreet} und Haus in den Pott. Dann wirft jeder mit 2 Würfeln. Höchster Wurf gewinnt alles, bei Gleichstand wird geteilt!`;
+
+      const rule25Text = selectedEdition === "world"
+        ? `Achtung Chaos-Regel! ${curName} geht zum naechsten Nahflugfeld und fliegt einfach mal umsonst!`
+        : `Achtung Chaos-Regel! Alle Spieler mit einem Bahnhof schenken eines davon dem rechten Mitspieler!`;
+
+      const rulesMap = {
+        1: `Achtung Chaos-Regel! ${curName}, auch ohne Pasch darfst du gleich nochmal werfen!`,
+        2: `Achtung Chaos-Regel! ${curName} bekommt 50 Euro von der Bank!`,
+        3: `Achtung Chaos-Regel! ${curName} geht ein Feld weiter als die geworfene Augenzahl!`,
+        4: `Achtung Chaos-Regel! Wer eine du-kommst-aus-dem-knast-Karte hat, legt diese sofort ab, auch wenn diese in dieser Runde gezogen wird!`,
+        5: `Achtung Chaos-Regel! ${curName} zahlt diese Runde keine Miete, sondern kassiert vom Besitzer!`,
+        6: `Achtung Chaos-Regel! ${curName} zahlt diese Runde nur halbe Miete auf jeder ${wordStreet}!`,
+        7: `Achtung Chaos-Regel! Wer auf Frei Parken steht oder landet, zahlt 20 Euro an die Bank!`,
+        8: `Achtung Chaos-Regel! Wer im Knast sitzt, darf nach ${curName} werfen und ohne Pasch sofort raus ohne weitere Aktion!`,
+        9: rule9Text,
+        10: `Achtung Chaos-Regel! ${currentRule10Street.name} gehört ab sofort ${curName}, egal wer es besitzt!`,
+        11: rule11Text,
+        12: `Achtung Chaos-Regel! ${currentRule12Street.name} geht sofort wieder an die Bank! Dafür bekommt der Besitzer 50 Euro von der Bank!`,
+        13: `Achtung Chaos-Regel! ${curName}, Du gehst entgegen dem Uhrzeigersinn. Passierst Du dabei LOS zahlt du 50 Euro an die Bank!`,
+        14: `Achtung Chaos-Regel! ${curName} gibt sein teuerstes ${wordStreet} an ${nameY} und bekommt dessen billigstes ${wordStreet}!`,
+        15: `Achtung Chaos-Regel! ${curName} bekommt 50 Euro von der Bank!`,
+        16: `Achtung Chaos-Regel! ${curName} geht sofort auf Los und kassiert 300 Euro!`,
+        17: `Achtung Chaos-Regel! Hat ${curName} 4 oder weniger ${wordStreets}? Kauf das billigste ${wordStreet} von ${nameY} fuer 50 Euro!`,
+        18: `Achtung Chaos-Regel! ${curName} zahlt diese Runde nur halbe Mieten!`,
+        19: `Achtung Chaos-Regel! Wer das wenigste Bargeld hat bekommt von jedem Mitspieler 20 Euro geschenkt!`,
+        20: `Achtung Chaos-Regel! ${curName} geht in den Knast! Zug beendet.`,
+        21: `Achtung Chaos-Regel! ${nameA} und ${nameB} tauschen den Sitzplatz und spielen für den Tauschpartner weiter!`,
+        22: `Achtung Chaos-Regel! ${curName} zahlt 20 Euro an ${nameY}!`,
+        23: rule23Text,
+        24: `Achtung Chaos-Regel! Alle Spieler gehen sofort in den Knast! Runde beendet`,
+        25: rule25Text,
+        26: `Achtung Chaos-Regel! ${curName} wirft diese Runde mit nur einem Wuerfel!`,
+        27: `Achtung Chaos-Regel! ${curName} zieht diese Runde mit der Figur von ${nameY} und trägt die Einnahmen und Ausgaben!`,
+        28: `Achtung Chaos-Regel! ${nameY} geht sofort auf Los, ohne Geld zu bekommen!`
+      };
+
+      let nextRuleIndex;
+      if (isTestMode) {
+        nextRuleIndex = testRuleSequence[testCurrentIndex];
+        testCurrentIndex = (testCurrentIndex + 1) % testRuleSequence.length;
+      } else {
+        if (shuffledRuleIndex >= shuffledRuleSequence.length) {
+          generateShuffledRuleSequence();
+        }
+        nextRuleIndex = shuffledRuleSequence[shuffledRuleIndex];
+        shuffledRuleIndex++;
+      }
+
+      const ruleText = rulesMap[nextRuleIndex];
+
+      // Ermitteln, ob bei dieser Regel ein Name oben eingeblendet werden muss
+      let displayStreetName = null;
+      if (nextRuleIndex === 10) {
+        displayStreetName = currentRule10Street.name;
+      } else if (nextRuleIndex === 12) {
+        displayStreetName = currentRule12Street.name;
+      }
+
+      triggerChaosSequence(nextRuleIndex, ruleText, displayStreetName);
+    }
+
+    function handleBuzzerClick(buzzerElement) {
+      getAudioContext();
+      buzzerElement.classList.add("pressed");
+      setTimeout(() => buzzerElement.classList.remove("pressed"), 150);
+
+      totalBuzzerClicks++;
+
+      if (playAgainSamePlayer) {
+        playAgainSamePlayer = false;
+      } else if (skipNextPlayer) {
+        currentPlayerIndex = (currentPlayerIndex + 2) % numPlayers;
+        skipNextPlayer = false;
+      } else {
+        currentPlayerIndex = (currentPlayerIndex + 1) % numPlayers;
+      }
+
+      speak(`${getCurrentPlayerName()}`);
+      document.getElementById("player_display").innerText = `${getCurrentPlayerName()} ist am Zug`;
+
+      if (isTestMode) {
+        setTimeout(triggerChaosRule, 1000);
+      } else {
+        buzzerClickCount++;
+        if (buzzerClickCount >= nextChaosTarget) {
+          buzzerClickCount = 0;
+          nextChaosTarget = getRandomChaosTarget();
+          setTimeout(triggerChaosRule, 1000);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
