@@ -1,0 +1,1976 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Rommé 3D – Gamechaos Edition</title>
+    <!-- watermark: chiengwu -->
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-bright: #f7df7e;
+            --ui-bg: rgba(9, 20, 16, 0.92);
+            --ui-border: rgba(212, 175, 55, 0.45);
+            --text-main: #f4f1ea;
+            --text-muted: #9eb3a8;
+            --danger: #e05252;
+            --card-w: clamp(57px, min(9.3vw, 10.8vh), 99px);
+            --card-h: calc(var(--card-w) * 1.42);
+            --card-radius: 8px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body { width: 100%; height: 100dvh; overflow: hidden; background: #061410; font-family: system-ui, sans-serif; color: var(--text-main); }
+        #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+        #game-ui { position: relative; z-index: 10; width: 100%; height: 100dvh; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; overflow: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+        #game-ui > * { pointer-events: auto; }
+
+        #top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: clamp(3px, 0.7vh, 6px) 10px; background: var(--ui-bg); border-bottom: 1px solid var(--ui-border); flex-shrink: 0; backdrop-filter: blur(8px); }
+        .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: clamp(0.75rem, 1.8vw, 0.9rem); color: var(--gold-bright); white-space: nowrap; }
+        .brand .badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--gold), #9a7b1c); color: #1b1303; font-size: 0.74rem; }
+        .phase-pill { flex: 1; min-width: 80px; text-align: center; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); font-size: clamp(0.68rem, 1.5vw, 0.78rem); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .phase-pill.highlight { border-color: var(--gold-bright); background: rgba(212,175,55,0.26); color: var(--gold-bright); animation: pillPulse 1.6s ease-in-out infinite; }
+        .phase-pill.warn { border-color: #ff4455; background: rgba(224,52,62,0.34); color: #ffd4d4; animation: pillPulse 0.85s ease-in-out infinite; }
+        @keyframes pillPulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(247,223,126,0); transform: scale(1); }
+            50% { box-shadow: 0 0 14px rgba(247,223,126,0.55); transform: scale(1.02); }
+        }
+
+        button { appearance: none; border: 1px solid rgba(255,255,255,0.22); background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06)); color: var(--text-main); padding: clamp(3px, 0.6vh, 6px) clamp(6px, 1.1vw, 10px); border-radius: 8px; font-size: clamp(0.66rem, 1.4vw, 0.78rem); font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 0.1s ease, filter 0.15s ease; }
+        button:active:not(:disabled) { transform: scale(0.94); }
+        button:disabled { opacity: 0.42; cursor: not-allowed; }
+        .btn-gold { background: linear-gradient(180deg, #ffe055, #c89b10); color: #1b1303; border-color: #fff099; }
+        .btn-green { background: linear-gradient(180deg, #2be07e, #128a49); border-color: #6bffad; color: #fff; }
+        .btn-amber { background: linear-gradient(180deg, #f5a623, #b87308); border-color: #ffd778; color: #fff; }
+        .btn-danger { background: linear-gradient(180deg, #e63946, #9e1b24); border-color: #ff8a93; color: #fff; }
+        .btn-chaos { background: linear-gradient(180deg, #ff2244, #a8002e); border-color: #ff99aa; color: #fff; box-shadow: 0 0 12px rgba(255,34,68,0.55); }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-10px, 7px); }
+            30% { transform: translate(10px, -7px); }
+            45% { transform: translate(-7px, -5px); }
+            60% { transform: translate(7px, 5px); }
+            80% { transform: translate(-3px, 2px); }
+        }
+        body.shake { animation: screenShake 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+
+        #drama-flash {
+            position: fixed; inset: 0; pointer-events: none; z-index: 3400;
+            background: radial-gradient(circle at center, rgba(255, 224, 85, 0.35), transparent 70%);
+            opacity: 0; transition: opacity 0.25s ease;
+        }
+        #drama-flash.show { opacity: 1; }
+        #drama-flash.red { background: radial-gradient(circle at center, rgba(255, 34, 68, 0.42), transparent 72%); }
+
+        #intro-screen {
+            position: fixed; inset: 0; z-index: 4300;
+            background: radial-gradient(circle at 50% 42%, #134e34 0%, #062116 55%, #020c08 100%);
+            display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+            padding-bottom: calc(clamp(16px, 5vh, 54px) + env(safe-area-inset-bottom, 0px));
+            transition: opacity 0.4s ease;
+        }
+        #intro-screen.hidden { opacity: 0; pointer-events: none; }
+        #introCanvasContainer { position: absolute; inset: 0; z-index: 1; }
+        .intro-ui { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; max-width: 92vw; }
+        .intro-title {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-size: clamp(1.9rem, 7vw, 4.4rem);
+            text-transform: uppercase; letter-spacing: 3px; margin: 0 0 12px 0;
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.95));
+        }
+        .btn-start-intro {
+            padding: clamp(10px, 2.2vh, 18px) clamp(24px, 5vw, 46px);
+            font-size: clamp(1rem, 3.2vw, 1.7rem);
+            background: linear-gradient(135deg, #ffcc00 0%, #ff8800 100%);
+            border: none; border-radius: 50px; cursor: pointer; font-weight: 900; color: #000;
+            box-shadow: 0 0 28px rgba(255, 204, 0, 0.8), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-start-intro:hover { transform: scale(1.06); box-shadow: 0 0 38px rgba(255, 204, 0, 1), inset 0 2px 6px rgba(255, 255, 255, 0.85); }
+        .btn-start-intro:active { transform: scale(0.96); }
+
+        #rules-screen {
+            position: fixed; inset: 0; z-index: 4100;
+            display: none; align-items: center; justify-content: center; padding: clamp(8px, 2vw, 16px);
+            background: rgba(3, 10, 14, 0.94); backdrop-filter: blur(8px);
+        }
+        #rules-screen.show { display: flex; }
+        .rules-card {
+            width: 100%; max-width: 680px; max-height: 92dvh;
+            background: linear-gradient(160deg, #102a21, #081612);
+            border: 1.5px solid var(--gold); border-radius: 18px; padding: clamp(12px, 2.5vw, 20px);
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .rules-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .rules-head h2 { font-size: clamp(1rem, 2.4vw, 1.25rem); color: var(--gold-bright); }
+        .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 7px; overflow-y: auto; padding-right: 4px; }
+        .rule-chip { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(212,175,55,0.28); font-size: 0.74rem; line-height: 1.28; }
+        .rule-chip strong { color: var(--gold-bright); display: block; margin-bottom: 2px; }
+        .rules-footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+        #drawer-edge-handle { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 2500; width: 20px; height: 64px; border-radius: 12px 0 0 12px; background: rgba(12, 26, 21, 0.88); border: 1px solid var(--gold); border-right: none; color: var(--gold-bright); display: flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 900; cursor: pointer; touch-action: none; }
+        #drawer-backdrop { position: fixed; inset: 0; z-index: 2900; background: rgba(0,0,0,0.55); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+        #drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+        #side-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(290px, 84vw); z-index: 3000; background: linear-gradient(180deg, rgba(11,27,22,0.98), rgba(6,16,12,0.99)); border-left: 1.5px solid var(--gold); padding: 14px; display: flex; flex-direction: column; gap: 9px; transform: translateX(100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); touch-action: pan-y; }
+        #side-drawer.open { transform: translateX(0); }
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 7px; }
+        .drawer-head h3 { font-size: 0.92rem; color: var(--gold-bright); }
+        .drawer-controls { display: flex; flex-direction: column; gap: 7px; }
+        .drawer-controls button { width: 100%; padding: 9px 12px; font-size: 0.82rem; text-align: left; }
+        .drawer-hint { margin-top: auto; font-size: 0.7rem; color: var(--text-muted); line-height: 1.3; }
+
+        #table-hud { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(3px, 0.6vh, 6px); padding: clamp(3px, 0.6vh, 6px) clamp(6px, 1.4vw, 14px); pointer-events: none; }
+        #table-hud > * { pointer-events: auto; }
+
+        #opponents-row { display: flex; justify-content: center; gap: 5px; flex-wrap: nowrap; overflow-x: auto; padding: 1px 2px; flex-shrink: 0; }
+        .opponent-box { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 9px; background: rgba(6,20,15,0.88); border: 1px solid rgba(255,255,255,0.16); min-width: 68px; flex: 0 1 auto; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .opponent-box.active { border-color: var(--gold-bright); box-shadow: 0 0 14px rgba(247,223,126,0.65); transform: translateY(-2px); }
+        .opponent-box.skipped { opacity: 0.55; border-color: var(--danger); }
+        .opponent-header { display: flex; align-items: center; gap: 3px; font-size: clamp(0.6rem, 1.3vw, 0.7rem); font-weight: 700; white-space: nowrap; }
+        .badge-mini { font-size: 0.56rem; padding: 0 4px; border-radius: 99px; background: rgba(255,255,255,0.14); color: var(--text-muted); }
+        .badge-mini.opened { background: rgba(62,207,142,0.28); color: #7ef0bd; }
+        .opponent-backs { display: flex; height: 15px; padding-left: 4px; }
+        .mini-back { width: 10px; height: 15px; margin-left: -5px; border-radius: 2px; border: 1px solid #f4f1ea; background: repeating-linear-gradient(45deg, #1b3f7a, #1b3f7a 2px, #122850 2px, #122850 4px); }
+
+        #center-zone { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; overflow: hidden; }
+        #piles-row { display: flex; align-items: center; gap: clamp(12px, 3vw, 24px); flex-shrink: 0; }
+        .pile-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .pile-label { font-size: clamp(0.56rem, 1.2vw, 0.65rem); font-weight: 700; text-transform: uppercase; color: #d7e4dd; }
+        .pile-box { position: relative; width: var(--card-w); height: var(--card-h); border-radius: var(--card-radius); border: 2px dashed rgba(212,175,55,0.45); background: rgba(0,0,0,0.25); cursor: pointer; transition: transform 0.15s ease, box-shadow 0.2s ease; }
+        .pile-box.can-interact { border-color: var(--gold-bright); box-shadow: 0 0 18px rgba(247,223,126,0.72); animation: pillPulse 1.5s ease-in-out infinite; }
+        .pile-box.locked { border-color: var(--danger); box-shadow: 0 0 12px rgba(224,82,82,0.65); }
+        .pile-count { position: absolute; bottom: -5px; right: -7px; min-width: 19px; height: 16px; padding: 0 4px; border-radius: 99px; background: #0d1d17; border: 1px solid var(--gold); color: var(--gold-bright); font-size: 0.6rem; font-weight: 800; display: flex; align-items: center; justify-content: center; z-index: 5; }
+
+        #chaos-banner { display: none; padding: 3px 12px; border-radius: 999px; background: linear-gradient(90deg, rgba(220,38,38,0.4), rgba(168,85,247,0.4)); border: 1px solid #f0abfc; color: #fff; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; animation: pillPulse 1.2s ease-in-out infinite; }
+        #chaos-banner.active { display: inline-flex; align-items: center; gap: 6px; }
+
+        #staged-bar { width: 100%; max-width: 1160px; display: none; flex-direction: column; gap: 3px; padding: 4px 7px; border-radius: 9px; background: rgba(217,155,38,0.18); border: 1.5px dashed rgba(247,223,126,0.7); flex-shrink: 0; }
+        #staged-bar.visible { display: flex; }
+        .staged-header { display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; font-weight: 700; color: var(--gold-bright); }
+        #staged-melds-list { display: flex; flex-wrap: wrap; gap: 5px; }
+
+        #melds-area { width: 100%; max-width: 1160px; flex: 1; min-height: 54px; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 6px 10px; padding: 6px 8px; border-radius: 11px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(3px); }
+        .meld-group { position: relative; display: flex; align-items: center; padding: 4px 7px 4px 9px; border-radius: 8px; background: rgba(6,25,19,0.78); border: 1px solid rgba(255,255,255,0.16); cursor: pointer; animation: meldPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes meldPop { 0% { transform: scale(0.85); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+        .meld-group.staged { background: rgba(84,58,12,0.65); border-color: rgba(247,223,126,0.75); }
+        .meld-group .card-view { --card-w: clamp(45px, min(6.45vw, 7.8vh), 69px); --card-h: calc(var(--card-w) * 1.42); margin-left: -18px; }
+        .meld-group .card-view:first-of-type { margin-left: 0; }
+        .meld-meta { position: absolute; top: -6px; left: 5px; padding: 0 4px; border-radius: 99px; background: #0d211a; border: 1px solid rgba(212,175,55,0.48); font-size: 0.56rem; font-weight: 700; color: var(--gold-bright); white-space: nowrap; }
+
+        .card-view { position: relative; width: var(--card-w); height: var(--card-h); border-radius: var(--card-radius); overflow: hidden; flex-shrink: 0; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.62); background: #fff; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+        .card-view img { width: 100%; height: 100%; display: block; pointer-events: none; }
+        .card-view.joker-slot { box-shadow: 0 0 0 1.5px var(--gold-bright), 0 6px 16px rgba(212,175,55,0.55); }
+        .card-view.hidden-joker-badge::after { content: "VERDECKT J"; position: absolute; bottom: 3px; left: 3px; right: 3px; text-align: center; font-size: 0.52rem; font-weight: 900; background: rgba(15,23,42,0.88); color: #fde047; border-radius: 4px; padding: 1px 2px; }
+
+        #player-area { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; width: 100%; }
+        #action-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px; padding: 3px 6px; border-radius: 9px; background: var(--ui-bg); border: 1px solid var(--ui-border); max-width: 100%; }
+        .score-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); font-size: clamp(0.6rem, 1.25vw, 0.72rem); font-weight: 700; }
+
+        /* Handkarten: strikt maximal 2 Reihen */
+        #player-hand {
+            width: 100%;
+            max-width: min(100vw, 860px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0;
+            padding: 18px 12px 6px 12px;
+            overflow: visible;
+        }
+        .hand-row {
+            width: 100%;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: flex-end;
+            justify-content: center;
+            padding-left: calc(var(--card-w) * 0.28);
+        }
+        .hand-row + .hand-row {
+            margin-top: calc(var(--card-h) * -0.45);
+        }
+        .hand-row .card-view {
+            margin-left: calc(var(--card-w) * -0.28);
+            z-index: 1;
+            flex-shrink: 1;
+        }
+        .hand-row:nth-child(2) .card-view {
+            z-index: 2;
+        }
+        #player-hand .card-view.just-drawn { box-shadow: 0 0 0 2.5px #2be07e, 0 10px 22px rgba(43, 224, 126, 0.75); z-index: 40; }
+        #player-hand .card-view.selected { transform: translateY(-16px) scale(1.06); z-index: 50; box-shadow: 0 0 0 2.5px var(--gold-bright), 0 10px 20px rgba(212,175,55,0.7); }
+        #player-hand .card-view.pending-joker { box-shadow: 0 0 0 2.5px var(--danger), 0 10px 18px rgba(224,82,82,0.72); z-index: 55; }
+
+        #toast { position: fixed; top: 44px; left: 50%; transform: translateX(-50%) translateY(-14px); z-index: 4000; padding: 7px 15px; border-radius: 999px; background: rgba(10,22,18,0.96); border: 1.5px solid var(--gold-bright); color: var(--gold-bright); font-size: 0.78rem; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,0.65); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        #splash-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none; justify-content: center; align-items: center; z-index: 3500; pointer-events: none; }
+        #splash-overlay.show { display: flex; }
+        .splash-box { position: relative; display: flex; justify-content: center; align-items: center; animation: splashSpin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes splashSpin { 0% { transform: scale(0) rotate(-360deg); } 70% { transform: scale(1.3) rotate(15deg); } 100% { transform: scale(1.2) rotate(-5deg); } }
+        .splash-bg { position: absolute; width: clamp(260px, 80vw, 340px); height: clamp(160px, 50vw, 220px); background: #ff1122; clip-path: polygon(50% 0%,65% 15%,85% 5%,80% 30%,100% 35%,85% 55%,95% 75%,70% 75%,75% 100%,55% 85%,40% 100%,35% 80%,10% 90%,20% 65%,0% 50%,15% 35%,5% 15%,30% 20%); filter: drop-shadow(0 0 18px #ff1122); }
+        .splash-text { position: relative; z-index: 2; font-size: clamp(2.5rem, 10vw, 3.8rem); font-weight: 900; font-style: italic; font-family: 'Impact', 'Arial Black', sans-serif; background: linear-gradient(180deg, #ffe600 0%, #ff6600 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; -webkit-text-stroke: 3px #000; filter: drop-shadow(4px 4px 0px #000); letter-spacing: 2px; }
+
+        #rule-3d-overlay { position: fixed; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(16, 38, 76, 0.92), rgba(1, 4, 14, 0.96)); display: none; flex-direction: column; justify-content: space-between; align-items: center; z-index: 3600; padding: clamp(10px, 2.5vw, 18px); }
+        #rule-3d-overlay.show { display: flex; }
+        #ruleCanvasContainer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+        .rule-hud-top, .rule-hud-bottom { position: relative; z-index: 2; width: 100%; max-width: 680px; background: rgba(12,22,46,0.92); border: 1.5px solid var(--gold); border-radius: 14px; padding: 12px 16px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
+        .rule-hud-top h3 { color: var(--gold-bright); margin-bottom: 4px; font-size: clamp(0.95rem, 2.4vw, 1.2rem); }
+        .rule-hud-top p { font-size: clamp(0.78rem, 2vw, 0.95rem); }
+        .read-progress-wrap { width: 100%; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; margin-bottom: 10px; }
+        #read-progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg,#ffcc00,#3ecf8e); }
+
+        #end-screen {
+            position: fixed; inset: 0; z-index: 4400; display: none;
+            flex-direction: column; justify-content: space-between; align-items: center;
+            padding: calc(clamp(18px, 4vh, 42px) + env(safe-area-inset-top, 0px)) 16px calc(clamp(20px, 5vh, 48px) + env(safe-area-inset-bottom, 0px));
+            background: radial-gradient(circle at 50% 45%, #162a48 0%, #030712 85%);
+            transition: opacity 0.35s ease;
+        }
+        #end-screen.show { display: flex; }
+        #end-screen.lose { background: radial-gradient(circle at 50% 45%, #5e0814 0%, #0b0204 85%); }
+        #endCanvasContainer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+        .end-hud-top, .end-hud-bottom { position: relative; z-index: 2; text-align: center; max-width: 620px; width: 100%; }
+        .end-title {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            font-size: clamp(2.1rem, 8vw, 4.6rem);
+            letter-spacing: 3px; text-transform: uppercase;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 6px 18px rgba(0,0,0,0.95));
+        }
+        #end-screen.lose .end-title {
+            background: linear-gradient(180deg, #ff6b6b 0%, #ff1122 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .end-subtitle { margin-top: 6px; font-size: clamp(0.95rem, 2.8vw, 1.35rem); font-weight: 800; color: #f8fafc; text-shadow: 0 3px 10px rgba(0,0,0,0.9); }
+        .end-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .end-actions button { padding: 12px 26px; font-size: clamp(0.9rem, 2.4vw, 1.15rem); border-radius: 999px; }
+
+        #modal-overlay { position: fixed; inset: 0; z-index: 3800; background: rgba(2,8,16,0.88); display: flex; align-items: center; justify-content: center; padding: 14px; }
+        #modal-overlay.hidden { display: none; }
+        .modal-card { width: 100%; max-width: 540px; max-height: 92dvh; overflow-y: auto; background: linear-gradient(160deg,#102a21,#091813); border: 1.5px solid var(--gold); border-radius: 18px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+        .slider-box { background: rgba(0,0,0,0.35); border: 1px solid rgba(212,175,55,0.35); border-radius: 12px; padding: 12px 14px; text-align: left; }
+        .slider-row { margin-bottom: 10px; }
+        .slider-row label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; color: var(--gold-bright); margin-bottom: 4px; }
+        .slider-row input[type="range"] { width: 100%; accent-color: var(--gold); }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <div id="drama-flash"></div>
+
+    <section id="intro-screen" aria-label="3D Startbildschirm">
+        <div id="introCanvasContainer"></div>
+        <div class="intro-ui">
+            <h1 class="intro-title">Rommé Chaos</h1>
+            <button id="startIntroBtn" class="btn-start-intro">ZUM SPIEL</button>
+        </div>
+    </section>
+
+    <section id="rules-screen" aria-label="Chaosregeln">
+        <div class="rules-card">
+            <div class="rules-head">
+                <h2>📜 Chaosregeln (1–16)</h2>
+                <button id="btn-rules-back">← Start</button>
+            </div>
+            <div class="rules-grid" id="rules-grid"></div>
+            <div class="rules-footer">
+                <button id="btn-rules-next" class="btn-gold">Weiter zur Auswahl →</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="game-ui">
+        <header id="top-bar">
+            <div class="brand"><span class="badge">♠</span><span>ROMMÉ 3D</span></div>
+            <div id="phase-pill" class="phase-pill">Bereit</div>
+            <button id="btn-menu-toggle" class="btn-gold">☰ Menü</button>
+        </header>
+        <main id="table-hud">
+            <section id="opponents-row"></section>
+            <section id="center-zone">
+                <div id="piles-row">
+                    <div class="pile-slot"><div id="draw-pile" class="pile-box"></div><span class="pile-label">Ziehen</span></div>
+                    <div class="pile-slot"><div id="discard-pile" class="pile-box"></div><span class="pile-label">Ablage</span></div>
+                </div>
+                <div id="chaos-banner"></div>
+                <div id="staged-bar">
+                    <div class="staged-header"><span id="staged-summary">Vorgemerkt: 0 Pkt</span><button id="btn-undo-staged" class="btn-danger">↶ Zurück</button></div>
+                    <div id="staged-melds-list"></div>
+                </div>
+                <div id="melds-area"></div>
+            </section>
+            <section id="player-area">
+                <div id="action-bar">
+                    <div id="chip-selection" class="score-chip">Auswahl: <strong>0 Pkt</strong></div>
+                    <div id="chip-staged" class="score-chip">Vorgemerkt: <strong>0/40</strong></div>
+                    <button id="btn-stage" class="btn-amber" disabled>+ Vormerken</button>
+                    <button id="btn-commit" class="btn-green" disabled>Auslegen</button>
+                    <button id="btn-undo" class="btn-danger" disabled>↶ Zurück</button>
+                    <button id="btn-discard" disabled>↓ Abwerfen</button>
+                    <button id="btn-joker-rule" disabled>🃏 Verdeckt als Joker</button>
+                    <button id="btn-sort-suit">♥ Farbe</button>
+                    <button id="btn-sort-rank">7 Wert</button>
+                </div>
+                <div id="player-hand"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="drawer-edge-handle" title="Menü wischen oder antippen">‹</div>
+    <div id="drawer-backdrop"></div>
+    <aside id="side-drawer" aria-label="Spielmenü">
+        <div class="drawer-head">
+            <h3>Menü</h3>
+            <button id="btn-drawer-close">✕</button>
+        </div>
+        <div class="drawer-controls">
+            <button id="btn-buzzer" class="btn-chaos">🚨 Chaos (<span id="chaos-counter">0/2</span>)</button>
+            <button id="btn-setup">⚙ Einstellungen</button>
+            <button id="btn-voice">🗣 Stimme</button>
+            <button id="btn-mute">🔊 Ton</button>
+            <button id="btn-new" class="btn-gold">↻ Neu starten</button>
+        </div>
+        <p class="drawer-hint">Tipp: Vom Rand nach innen wischen, um das Menü zu öffnen.</p>
+    </aside>
+
+    <div id="toast"></div>
+    <div id="splash-overlay"><div class="splash-box"><div class="splash-bg"></div><div class="splash-text">CHAOS!</div></div></div>
+    <div id="rule-3d-overlay">
+        <div id="ruleCanvasContainer"></div>
+        <div class="rule-hud-top"><h3 id="rule-hud-title"></h3><p id="rule-hud-text"></p></div>
+        <div class="rule-hud-bottom">
+            <div class="read-progress-wrap"><div id="read-progress-bar"></div></div>
+            <button id="btn-continue-rule" class="btn-gold">OK</button>
+        </div>
+    </div>
+
+    <section id="end-screen" aria-label="Spielende">
+        <div id="endCanvasContainer"></div>
+        <div class="end-hud-top">
+            <h1 id="end-title" class="end-title">SIEG!</h1>
+            <p id="end-subtitle" class="end-subtitle"></p>
+        </div>
+        <div class="end-hud-bottom">
+            <div class="end-actions">
+                <button id="btn-end-again" class="btn-gold">↻ Nochmal spielen</button>
+                <button id="btn-end-setup">⚙ Einstellungen</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="modal-overlay" class="hidden"><div id="modal-content" class="modal-card"></div></div>
+
+<script>
+(() => {
+    "use strict";
+    const SUITS = [
+        { key: "H", symbol: "♥", color: "#dc2626", name: "Herz", order: 0 },
+        { key: "D", symbol: "♦", color: "#dc2626", name: "Karo", order: 1 },
+        { key: "S", symbol: "♠", color: "#111827", name: "Pik", order: 2 },
+        { key: "C", symbol: "♣", color: "#111827", name: "Kreuz", order: 3 }
+    ];
+    const SUIT_MAP = Object.fromEntries(SUITS.map(s => [s.key, s]));
+    const RANKS = [2,3,4,5,6,7,8,9,10,11,12,13,14];
+    const ROMME_RANKS_3D = ['2','3','4','5','6','7','8','9','10','B','D','K','A','JOKER'];
+    const MAIN_FOUR_COLORS = [0xff1122, 0xffdd00, 0x00e639, 0x0077ff];
+    const textureCache = new Map();
+    let audioCtx = null, muted = false, voiceEnabled = true, nextUid = 1;
+    let ruleTimer = null, ruleFallbackTimeout = null, splashTimeout = null, botTurnTimeout = null;
+    let triggerInProgress = false, ruleOverlayOpen = false, pendingAfterRule = null;
+    let activeUtterance = null;
+
+    const config = { botCount: 2, minChaos: 1, maxChaos: 4, testMode: false };
+    const state = {
+        drawPile: [], discardPile: [], players: [], melds: [], stagedMelds: [],
+        selectedUids: new Set(), pendingJokerUid: null, lastDrawnUid: null,
+        currentPlayer: 0, phase: "draw",
+        nextMeldId: 1, chaosCount: 0, nextChaosTarget: 2,
+        rulePool: [], testRuleIndex: 0, direction: 1, reverseRoundsLeft: 0,
+        skipNextPlayer: false, playAgainSamePlayer: false, activeChaosRule: null,
+        discardLocked: false, mustDrawDiscard: false, forbidAttachSuit: null,
+        requiredMeldSuit: null, forbidJokers: false, forbidInitialMeld: false, allowHiddenJoker: false
+    };
+
+    const CHAOS_RULES = [
+        { index: 1, title: "Regel 1 · Aussetzen & Sperre", short: "Nächster setzt aus / Keine Anlage in Top-Farbe", text: (ctx) => `${ctx.nextName} setzt aus & ${ctx.activeName} darf keine Anlage in Top-Farbe machen!` },
+        { index: 2, title: "Regel 2 · Strafkarten-Regen", short: "Alle ziehen 2 Strafkarten", text: () => `Alle Spieler ziehen 2 Strafkarten vom Ziehstapel!` },
+        { index: 3, title: "Regel 3 · Extrazug", short: "Nochmal am Zug + Pflichtfarbe", text: (ctx) => `${ctx.activeName} ist nochmal dran! Pflichtfarbe: ${ctx.suitName}.` },
+        { index: 4, title: "Regel 4 · Handtausch", short: "2 Spieler tauschen ihre Hände", text: (ctx) => `${ctx.pA} und ${ctx.pB} tauschen ihre Handkarten!` },
+        { index: 5, title: "Regel 5 · Hohe Karten weg", short: "3 hohe abwerfen, 3 neue ziehen", text: (ctx) => `${ctx.activeName} wirft 3 hohe Karten ab und zieht 3 neue!` },
+        { index: 6, title: "Regel 6 · Ringtausch links", short: "Alle tauschen 2 Karten gegen den Uhrzeigersinn", text: () => `Ringtausch! Alle Spieler tauschen 2 Karten gegen den Uhrzeigersinn!` },
+        { index: 7, title: "Regel 7 · Joker-Alarm", short: "Joker an Nachbarn / Extrazug", text: () => `Joker-Alarm! Joker an den Nachbarn reichen!` },
+        { index: 8, title: "Regel 8 · Bilder-Check", short: "B, D, K vorzeigen", text: () => `Bilder-Check! Alle Buben, Damen und Könige zeigen!` },
+        { index: 9, title: "Regel 9 · Ablage-Pflicht", short: "Wenigste Karten = 3 Strafkarten", text: (ctx) => `Ablage-Pflicht! ${ctx.smallestName} zieht 3 Strafkarten!` },
+        { index: 10, title: "Regel 10 · Ass-Fluch", short: "Ass-Fluch trifft Zielspieler", text: (ctx) => `Ass-Fluch! ${ctx.pB} zieht 2 Strafkarten!` },
+        { index: 11, title: "Regel 11 · Handkarten-Diät", short: "Überzählige Karten über 10 abwerfen", text: () => `Handkarten-Diät! Überzählige Karten über 10 abwerfen!` },
+        { index: 12, title: "Regel 12 · Auslege-Stopp", short: "Kein Auslegen – Anlegen erlaubt", text: (ctx) => `Auslege-Stopp! ${ctx.activeName} darf nicht auslegen, anlegen bleibt erlaubt!` },
+        { index: 13, title: "Regel 13 · Gegen Uhrzeigersinn", short: "2 Karten links rum / Geheim-Joker", text: () => `2 Karten gegen den Uhrzeigersinn geben!` },
+        { index: 14, title: "Regel 14 · Verdeckter Joker", short: "Aktiver Spieler darf 1 Karte verdeckt als Joker nutzen", text: (ctx) => `${ctx.activeName} darf eine beliebige Karte verdeckt ausgelegt als Joker verwenden!` },
+        { index: 15, title: "Regel 15 · Farben-Bonus", short: "Wunschfarbe bringt Bonus", text: (ctx) => `Farben-Bonus! Wunschfarbe ist ${ctx.suitName}!` },
+        { index: 16, title: "Regel 16 · Richtungswechsel", short: "Eine Runde rückwärts", text: () => `Richtungswechsel für eine volle Runde!` }
+    ];
+
+    function buildRulesGrid() {
+        document.getElementById("rules-grid").innerHTML = CHAOS_RULES.map(r =>
+            `<div class="rule-chip"><strong>${r.title}</strong>${r.short}</div>`
+        ).join("");
+    }
+
+    function triggerShake() {
+        document.body.classList.remove("shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("shake");
+    }
+
+    function triggerFlash(isRed = false) {
+        const fl = document.getElementById("drama-flash");
+        fl.className = isRed ? "show red" : "show";
+        clearTimeout(triggerFlash._t);
+        triggerFlash._t = setTimeout(() => { fl.className = ""; }, 260);
+    }
+
+    function playSfx(type) {
+        if (muted) return;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioCtx = audioCtx || new AC(); audioCtx.resume?.();
+            const now = audioCtx.currentTime;
+            const tone = (freq, endFreq, dur, wave = "triangle", vol = 0.14, delay = 0) => {
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = wave;
+                osc.frequency.setValueAtTime(freq, now + delay);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
+                g.gain.setValueAtTime(vol, now + delay);
+                g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(now + delay); osc.stop(now + delay + dur + 0.02);
+            };
+            if (type === "draw") tone(320, 520, 0.09, "sine", 0.11);
+            else if (type === "discard") tone(280, 140, 0.1, "triangle", 0.12);
+            else if (type === "stage") tone(460, 620, 0.08, "triangle", 0.12);
+            else if (type === "meld") { tone(523, 659, 0.12, "triangle", 0.15, 0); tone(659, 784, 0.14, "triangle", 0.15, 0.08); tone(784, 1046, 0.22, "triangle", 0.16, 0.16); }
+            else if (type === "joker") { tone(600, 1200, 0.18, "sawtooth", 0.1, 0); tone(900, 1500, 0.22, "triangle", 0.12, 0.1); }
+        } catch (_) {}
+    }
+
+    function createEnvTexture(renderer) {
+        const cvs = document.createElement("canvas");
+        cvs.width = 512; cvs.height = 256;
+        const ctx = cvs.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0.0, "#0c1622");
+        grad.addColorStop(0.38, "#3a352c");
+        grad.addColorStop(0.58, "#0a1f18");
+        grad.addColorStop(1.0, "#030705");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = "rgba(255, 235, 190, 0.12)"; ctx.fillRect(70, 32, 110, 26);
+        ctx.fillStyle = "rgba(90, 160, 220, 0.10)"; ctx.fillRect(310, 52, 130, 24);
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envRT = pmrem.fromEquirectangular(tex);
+        tex.dispose(); pmrem.dispose();
+        return envRT.texture;
+    }
+
+    function createFeltTexture() {
+        const cvs = document.createElement("canvas"); cvs.width = 512; cvs.height = 512;
+        const ctx = cvs.getContext("2d");
+        const rad = ctx.createRadialGradient(256, 256, 30, 256, 256, 360);
+        rad.addColorStop(0, "#1b7a5a"); rad.addColorStop(0.65, "#0f5a42"); rad.addColorStop(1, "#062b1f");
+        ctx.fillStyle = rad; ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 14000; i++) {
+            const x = Math.random() * 512, y = Math.random() * 512;
+            ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.05)";
+            ctx.fillRect(x, y, 2, 1);
+        }
+        ctx.strokeStyle = "rgba(247, 223, 126, 0.16)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(256, 256, 195, 145, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(256, 256, 184, 136, 0, 0, Math.PI * 2); ctx.stroke();
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    function createWoodTexture() {
+        const cvs = document.createElement("canvas"); cvs.width = 512; cvs.height = 256;
+        const ctx = cvs.getContext("2d");
+        ctx.fillStyle = "#3b2112"; ctx.fillRect(0, 0, 512, 256);
+        for (let y = 0; y < 256; y += 2) {
+            const wave = Math.sin(y * 0.08) * 14 + Math.cos(y * 0.025) * 8;
+            const tone = Math.floor(48 + 18 * Math.sin(y * 0.19 + wave * 0.05));
+            ctx.fillStyle = `rgb(${tone + 26}, ${Math.floor(tone * 0.55)}, ${Math.floor(tone * 0.28)})`;
+            ctx.fillRect(0, y, 512, 2);
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 1);
+        return tex;
+    }
+
+    function createChipTexture(colorHex, label) {
+        const cvs = document.createElement("canvas"); cvs.width = 128; cvs.height = 128;
+        const ctx = cvs.getContext("2d");
+        ctx.fillStyle = colorHex; ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff8dc"; ctx.lineWidth = 10; ctx.setLineDash([16, 12]);
+        ctx.beginPath(); ctx.arc(64, 64, 48, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(64, 64, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#f7df7e"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = "#f7df7e"; ctx.font = "900 22px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, 64, 65);
+        return new THREE.CanvasTexture(cvs);
+    }
+
+    function configureRendererPBR(renderer) {
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.92;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+    }
+
+    const SMILEY_GEOS = {
+        head: new THREE.SphereGeometry(2, 40, 40),
+        eye: new THREE.SphereGeometry(1, 20, 20).scale(0.55, 0.8, 0.25),
+        pupil: new THREE.SphereGeometry(0.5, 20, 20).scale(0.5, 0.75, 0.2),
+        highlight: new THREE.SphereGeometry(0.12, 14, 14),
+        tear: new THREE.SphereGeometry(0.18, 14, 14).scale(1.4, 0.8, 0.8)
+    };
+    const SMILEY_MATS = {
+        whiteEye: new THREE.MeshPhysicalMaterial({ color: 0xe6e6e0, roughness: 0.35, clearcoat: 0.2, envMapIntensity: 0.3 }),
+        pupil: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.35, metalness: 0.1 }),
+        highlight: new THREE.MeshBasicMaterial({ color: 0xf8fafc }),
+        mouthInner: new THREE.MeshBasicMaterial({ color: 0x1a0000 }),
+        teeth: new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }),
+        tear: new THREE.MeshPhysicalMaterial({ color: 0x0099bb, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25, envMapIntensity: 0.4, transparent: true, opacity: 0.9 }),
+        outlineHappy: new THREE.MeshStandardMaterial({ color: 0x091409, roughness: 0.55 }),
+        outlineSad: new THREE.MeshStandardMaterial({ color: 0x160707, roughness: 0.55 })
+    };
+    const headMaterialCache = new Map();
+    function getHeadMaterial(colorHex) {
+        if (!headMaterialCache.has(colorHex)) {
+            headMaterialCache.set(colorHex, new THREE.MeshPhysicalMaterial({
+                color: colorHex, emissive: 0x000000, emissiveIntensity: 0,
+                roughness: 0.42, metalness: 0.02, clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 0.35
+            }));
+        }
+        return headMaterialCache.get(colorHex);
+    }
+    function buildEyeTemplate(xPos) {
+        const eyeGroup = new THREE.Group();
+        eyeGroup.add(new THREE.Mesh(SMILEY_GEOS.eye, SMILEY_MATS.whiteEye));
+        const pupil = new THREE.Mesh(SMILEY_GEOS.pupil, SMILEY_MATS.pupil);
+        pupil.position.set(0, 0, 0.18); eyeGroup.add(pupil);
+        const highlight = new THREE.Mesh(SMILEY_GEOS.highlight, SMILEY_MATS.highlight);
+        highlight.position.set(0.12, 0.2, 0.28); eyeGroup.add(highlight);
+        eyeGroup.position.set(xPos, 0.4, 1.7);
+        eyeGroup.rotation.y = xPos * 0.15; eyeGroup.rotation.x = 0.05;
+        return eyeGroup;
+    }
+    const LEFT_EYE_TEMPLATE = buildEyeTemplate(-0.85);
+    const RIGHT_EYE_TEMPLATE = buildEyeTemplate(0.85);
+
+    const smileShape = new THREE.Shape();
+    smileShape.moveTo(-1.0, -0.2); smileShape.quadraticCurveTo(0, -1.5, 1.0, -0.2); smileShape.quadraticCurveTo(0, -0.5, -1.0, -0.2);
+    const teethShape = new THREE.Shape();
+    teethShape.moveTo(-0.85, -0.22); teethShape.quadraticCurveTo(0, -0.7, 0.85, -0.22); teethShape.quadraticCurveTo(0, -0.4, -0.85, -0.22);
+    const happyMouthGeo = new THREE.ShapeGeometry(smileShape);
+    const teethGeo = new THREE.ShapeGeometry(teethShape);
+    const happyOutlineGeo = new THREE.TubeGeometry(new THREE.CubicBezierCurve3(
+        new THREE.Vector3(-1.05, -0.15, 1.78), new THREE.Vector3(-0.4, -1.5, 1.88),
+        new THREE.Vector3(0.4, -1.5, 1.88), new THREE.Vector3(1.05, -0.15, 1.78)
+    ), 24, 0.08, 12, false);
+    const sadOutlineGeo = new THREE.TubeGeometry(new THREE.CubicBezierCurve3(
+        new THREE.Vector3(-1.0, -1.15, 1.72), new THREE.Vector3(-0.4, -0.3, 1.88),
+        new THREE.Vector3(0.4, -0.9, 1.88), new THREE.Vector3(1.0, -1.15, 1.72)
+    ), 24, 0.09, 12, false);
+
+    function create3DSmiley(colorHex, isSad = false) {
+        const smileyGroup = new THREE.Group();
+        const headMesh = new THREE.Mesh(SMILEY_GEOS.head, getHeadMaterial(colorHex));
+        headMesh.castShadow = true; headMesh.receiveShadow = true;
+        smileyGroup.add(headMesh, LEFT_EYE_TEMPLATE.clone(), RIGHT_EYE_TEMPLATE.clone());
+
+        const happyGroup = new THREE.Group();
+        const happyMouthMesh = new THREE.Mesh(happyMouthGeo, SMILEY_MATS.mouthInner); happyMouthMesh.position.set(0, -0.2, 1.82);
+        const teethMesh = new THREE.Mesh(teethGeo, SMILEY_MATS.teeth); teethMesh.position.set(0, -0.18, 1.84);
+        happyGroup.add(happyMouthMesh, teethMesh, new THREE.Mesh(happyOutlineGeo, SMILEY_MATS.outlineHappy));
+
+        const sadGroup = new THREE.Group();
+        sadGroup.add(new THREE.Mesh(sadOutlineGeo, SMILEY_MATS.outlineSad));
+        const tears = [];
+        for (let i = 0; i < 8; i++) {
+            const tear = new THREE.Mesh(SMILEY_GEOS.tear, SMILEY_MATS.tear);
+            tear.userData = { side: i % 2 === 0 ? -1 : 1, offset: (i * 0.25) % 1 };
+            sadGroup.add(tear); tears.push(tear);
+        }
+        smileyGroup.add(happyGroup, sadGroup);
+        happyGroup.visible = !isSad; sadGroup.visible = isSad;
+        smileyGroup.userData = { happyGroup, sadGroup, tears, headMesh, colorHex };
+        return smileyGroup;
+    }
+
+    const rommeCardGeo = new THREE.BoxGeometry(0.9, 1.35, 0.024);
+    const rommeEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.45, metalness: 0.05 });
+
+    function createRommeCardFrontTexture(rankStr = null, suitObj = null) {
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+        const ctx = cvs.getContext('2d');
+        const rank = rankStr !== null ? String(rankStr) : ROMME_RANKS_3D[Math.floor(Math.random() * ROMME_RANKS_3D.length)];
+        const suit = suitObj || SUITS[Math.floor(Math.random() * SUITS.length)];
+        const isJoker = (rank === 'JOKER' || rank === '★');
+
+        const baseGrad = ctx.createLinearGradient(0, 0, 256, 384);
+        baseGrad.addColorStop(0, '#ffffff'); baseGrad.addColorStop(1, '#f1ece1');
+        ctx.fillStyle = baseGrad; ctx.fillRect(0, 0, 256, 384);
+        ctx.strokeStyle = isJoker ? '#d4af37' : '#cbd5e1'; ctx.lineWidth = 5; ctx.strokeRect(10, 10, 236, 364);
+
+        if (isJoker) {
+            const grad = ctx.createLinearGradient(0, 0, 256, 384);
+            grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.55, '#fde047'); grad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = grad; ctx.fillRect(14, 14, 228, 356);
+            ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.strokeRect(22, 22, 212, 340);
+            ctx.fillStyle = '#dc2626'; ctx.font = '900 32px sans-serif';
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('★', 26, 24);
+            ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('★', 230, 360);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.font = '900 112px sans-serif'; ctx.fillStyle = '#b91c1c'; ctx.fillText('★', 128, 165);
+            ctx.font = '900 42px Impact, Arial Black, sans-serif'; ctx.fillStyle = '#1e1b4b'; ctx.fillText('JOKER', 128, 258);
+        } else {
+            ctx.fillStyle = suit.color;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.font = '900 38px Georgia, serif'; ctx.fillText(rank, 38, 18);
+            ctx.font = '34px sans-serif'; ctx.fillText(suit.symbol, 38, 58);
+            ctx.save(); ctx.translate(218, 366); ctx.rotate(Math.PI);
+            ctx.font = '900 38px Georgia, serif'; ctx.fillText(rank, 0, 0);
+            ctx.font = '34px sans-serif'; ctx.fillText(suit.symbol, 0, 40);
+            ctx.restore();
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            if (['B', 'D', 'K', 'A'].includes(rank)) {
+                ctx.fillStyle = 'rgba(212, 175, 55, 0.10)'; ctx.fillRect(56, 84, 144, 216);
+                ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.strokeRect(56, 84, 144, 216);
+                ctx.fillStyle = suit.color;
+                ctx.font = '900 98px Georgia, serif'; ctx.fillText(rank, 128, 160);
+                ctx.font = '68px sans-serif'; ctx.fillText(suit.symbol, 128, 240);
+            } else {
+                ctx.font = '122px sans-serif'; ctx.fillText(suit.symbol, 128, 192);
+            }
+        }
+        return new THREE.CanvasTexture(cvs);
+    }
+
+    function createRommeBackTexture() {
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, 256, 384);
+        const grad = ctx.createLinearGradient(0, 0, 256, 384);
+        grad.addColorStop(0, '#8f1d1d'); grad.addColorStop(0.5, '#6b1111'); grad.addColorStop(1, '#3b0707');
+        ctx.fillStyle = grad; ctx.fillRect(12, 12, 232, 360);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.strokeRect(20, 20, 216, 344);
+        ctx.save(); ctx.beginPath(); ctx.rect(24, 24, 208, 336); ctx.clip();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.24)'; ctx.lineWidth = 2;
+        for (let i = -384; i < 384; i += 20) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 384, 384); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i + 384, 0); ctx.lineTo(i, 384); ctx.stroke();
+        }
+        ctx.restore();
+        ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fde047';
+        ctx.fillText('♠', 42, 44); ctx.fillText('♥', 214, 44); ctx.fillText('♦', 42, 340); ctx.fillText('♣', 214, 340);
+        ctx.save(); ctx.translate(128, 192);
+        ctx.beginPath(); ctx.ellipse(0, 0, 86, 118, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b0707'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#fbbf24'; ctx.stroke();
+        ctx.font = '900 36px Georgia, serif'; ctx.fillStyle = '#fde047'; ctx.fillText('ROMMÉ', 0, -14);
+        ctx.font = '24px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('♠ ♥ ♦ ♣', 0, 24);
+        ctx.restore();
+        return new THREE.CanvasTexture(cvs);
+    }
+
+    const rommeBackMaterial = new THREE.MeshPhysicalMaterial({ map: createRommeBackTexture(), roughness: 0.28, clearcoat: 0.45 });
+
+    function createRommeCardMesh(isFaceUp = true, rankStr = null, suitObj = null) {
+        const rank = rankStr !== null ? rankStr : ROMME_RANKS_3D[Math.floor(Math.random() * ROMME_RANKS_3D.length)];
+        const frontMat = new THREE.MeshPhysicalMaterial({ map: createRommeCardFrontTexture(rank, suitObj), roughness: 0.26, clearcoat: 0.55 });
+        const cardMesh = new THREE.Mesh(rommeCardGeo, [rommeEdgeMat, rommeEdgeMat, rommeEdgeMat, rommeEdgeMat, frontMat, rommeBackMaterial]);
+        cardMesh.castShadow = true; cardMesh.receiveShadow = true;
+        if (!isFaceUp) cardMesh.rotation.y = Math.PI;
+        return cardMesh;
+    }
+
+    function buildRommeDeckStack({ cardCount = 8, stepY = 0.03, stepZ = 0.03 } = {}) {
+        const stackGroup = new THREE.Group();
+        for (let i = 0; i < cardCount; i++) {
+            const card = createRommeCardMesh(false);
+            card.position.set(0, i * stepY, i * stepZ);
+            card.rotation.x = -0.15;
+            stackGroup.add(card);
+        }
+        return stackGroup;
+    }
+
+    function createX2BoardMesh() {
+        const g = new THREE.Group();
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(2.18, 1.18, 0.08), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 }));
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 128;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#141824'; ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '900 92px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('x2', 128, 66);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 1.04), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvs) }));
+        face.position.z = 0.045;
+        g.add(frame, face);
+        return g;
+    }
+
+    function createSuitWishWheelMesh(chosenSuitObj) {
+        const g = new THREE.Group();
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.07, 16, 48), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 }));
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+        ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.fillStyle = '#fffdf7'; ctx.fill();
+        ctx.lineWidth = 10; ctx.strokeStyle = chosenSuitObj.color; ctx.stroke();
+        ctx.fillStyle = chosenSuitObj.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '900 95px sans-serif'; ctx.fillText(chosenSuitObj.symbol, 128, 108);
+        ctx.font = '900 30px sans-serif'; ctx.fillText(chosenSuitObj.name.toUpperCase(), 128, 184);
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.94, 0.94, 0.08, 40), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cvs), roughness: 0.3 }));
+        disc.rotation.x = Math.PI / 2;
+        g.add(rim, disc);
+        return g;
+    }
+
+    function createForbiddenMeldMesh() {
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 384;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, 256, 384);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, 240, 368);
+        ctx.fillStyle = '#111827'; ctx.font = '900 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('MELDEN', 128, 192);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(28, 352); ctx.lineTo(228, 32); ctx.stroke();
+        const mat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cvs), roughness: 0.3 });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.68, 0.08), [rommeEdgeMat, rommeEdgeMat, rommeEdgeMat, rommeEdgeMat, mat, mat]);
+        mesh.castShadow = true;
+        return mesh;
+    }
+
+    function createRetroClockGroup() {
+        const g = new THREE.Group();
+        const caseMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.44, 0.24, 48), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.24 }));
+        caseMesh.rotation.x = Math.PI / 2;
+        const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 512;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(256, 256, 250, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(256, 256, 228, 0, Math.PI * 2); ctx.fillStyle = '#f8fafc'; ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 48px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('12', 256, 72); ctx.fillText('3', 440, 256); ctx.fillText('6', 256, 440); ctx.fillText('9', 72, 256);
+        for (let i = 0; i < 12; i++) {
+            const ang = (i * Math.PI) / 6;
+            ctx.lineWidth = 6; ctx.beginPath();
+            ctx.moveTo(256 + Math.cos(ang) * 198, 256 + Math.sin(ang) * 198);
+            ctx.lineTo(256 + Math.cos(ang) * 218, 256 + Math.sin(ang) * 218);
+            ctx.stroke();
+        }
+        const face = new THREE.Mesh(new THREE.CircleGeometry(1.3, 48), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cvs), roughness: 0.35 }));
+        face.position.z = 0.13;
+        g.add(caseMesh, face);
+        return g;
+    }
+
+    function createRedCross() {
+        const g = new THREE.Group();
+        const barGeo = new THREE.BoxGeometry(2.6, 0.42, 0.24);
+        const barMat = new THREE.MeshStandardMaterial({ color: 0xff1122, roughness: 0.25, metalness: 0.25, emissive: 0x000000, depthTest: false });
+        const b1 = new THREE.Mesh(barGeo, barMat); b1.rotation.z = Math.PI / 4; b1.renderOrder = 999;
+        const b2 = new THREE.Mesh(barGeo, barMat); b2.rotation.z = -Math.PI / 4; b2.renderOrder = 999;
+        g.add(b1, b2); return g;
+    }
+
+    function getRandomColor() { return MAIN_FOUR_COLORS[Math.floor(Math.random() * MAIN_FOUR_COLORS.length)]; }
+    function getUniqueFourColors() {
+        const arr = [...MAIN_FOUR_COLORS];
+        for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+        return arr;
+    }
+
+    const endEl = document.getElementById("end-screen");
+    const endContainer = document.getElementById("endCanvasContainer");
+    const endScene = new THREE.Scene();
+    const endCamera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+    endCamera.position.set(0, 0, 9.5);
+    const endRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    configureRendererPBR(endRenderer);
+    endScene.environment = createEnvTexture(endRenderer);
+    endContainer.appendChild(endRenderer.domElement);
+
+    endScene.add(new THREE.AmbientLight(0xffffff, 0.34));
+    const endDirLight = new THREE.DirectionalLight(0xfff4d6, 0.85);
+    endDirLight.position.set(4, 8, 7); endScene.add(endDirLight);
+    const endAlertLight = new THREE.PointLight(0xff1133, 0, 30);
+    endAlertLight.position.set(0, 2, 5); endScene.add(endAlertLight);
+
+    const endRoot = new THREE.Group();
+    endScene.add(endRoot);
+    let endMode = null, endActive = false, endReqId = null, endSmiley = null;
+    let fireworks = [], lastBurstTime = 0;
+
+    function spawnFireworkBurst() {
+        const count = 95;
+        const origin = new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.1) * 4.5, (Math.random() - 0.5) * 2);
+        const color = new THREE.Color().setHSL(Math.random(), 1.0, 0.55);
+        const positions = new Float32Array(count * 3);
+        const velocities = [];
+        for (let i = 0; i < count; i++) {
+            positions[i * 3] = origin.x; positions[i * 3 + 1] = origin.y; positions[i * 3 + 2] = origin.z;
+            const theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
+            const speed = 0.045 + Math.random() * 0.115;
+            velocities.push(new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * speed, Math.sin(phi) * Math.sin(theta) * speed, Math.cos(phi) * speed));
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({ color, size: 0.22, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+        const points = new THREE.Points(geo, mat);
+        endRoot.add(points);
+        fireworks.push({ points, geo, mat, velocities, age: 0, maxAge: 1.55 + Math.random() * 0.55 });
+    }
+
+    function clearEndScene() {
+        while (endRoot.children.length > 0) {
+            const obj = endRoot.children[0]; endRoot.remove(obj);
+            obj.traverse(ch => { if (ch.isPoints) { ch.geometry.dispose(); ch.material.dispose(); } });
+        }
+        fireworks = []; endSmiley = null; endAlertLight.intensity = 0;
+    }
+
+    function animateEndScreen() {
+        if (!endActive) return;
+        endReqId = requestAnimationFrame(animateEndScreen);
+        const t = performance.now() * 0.001;
+        if (endMode === "win") {
+            if (t - lastBurstTime > 0.45) { spawnFireworkBurst(); lastBurstTime = t; }
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const fw = fireworks[i]; fw.age += 0.016;
+                const posAttr = fw.geo.attributes.position;
+                for (let p = 0; p < fw.velocities.length; p++) {
+                    const v = fw.velocities[p]; v.y -= 0.0022;
+                    posAttr.array[p * 3] += v.x; posAttr.array[p * 3 + 1] += v.y; posAttr.array[p * 3 + 2] += v.z;
+                }
+                posAttr.needsUpdate = true;
+                fw.mat.opacity = Math.max(0, 1 - fw.age / fw.maxAge);
+                if (fw.age >= fw.maxAge) { endRoot.remove(fw.points); fw.geo.dispose(); fw.mat.dispose(); fireworks.splice(i, 1); }
+            }
+            if (endSmiley) {
+                endSmiley.position.y = -0.75 + Math.abs(Math.sin(t * 5.6)) * 0.95;
+                endSmiley.rotation.y = Math.sin(t * 2.8) * 0.42;
+                endSmiley.rotation.z = Math.sin(t * 6.5) * 0.09;
+            }
+        } else if (endMode === "lose") {
+            endAlertLight.intensity = 0.55 + Math.sin(t * 12) * 0.4;
+            if (endSmiley) {
+                const laughPulse = Math.abs(Math.sin(t * 14));
+                endSmiley.position.y = -0.25 + laughPulse * 0.44;
+                endSmiley.position.z = 1.2 + Math.sin(t * 7) * 0.35;
+                endSmiley.rotation.z = Math.sin(t * 16) * 0.17;
+                endSmiley.rotation.x = -0.22 + laughPulse * 0.25;
+                endSmiley.scale.setScalar(0.95 + laughPulse * 0.1);
+            }
+        }
+        endRenderer.render(endScene, endCamera);
+    }
+
+    function playEndSound(isWin) {
+        if (muted) return;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioCtx = audioCtx || new AC(); audioCtx.resume?.();
+            const now = audioCtx.currentTime;
+            if (isWin) {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = "triangle"; osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    g.gain.setValueAtTime(0.01, now + i * 0.14);
+                    g.gain.linearRampToValueAtTime(0.22, now + i * 0.14 + 0.05);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.55);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 0.6);
+                });
+            } else {
+                const notes = [[293.66, 0.35], [277.18, 0.35], [261.63, 0.35], [246.94, 0.95]];
+                let t = now;
+                notes.forEach(([freq, dur], i) => {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = "sawtooth"; osc.frequency.setValueAtTime(freq, t);
+                    if (i === 3) osc.frequency.linearRampToValueAtTime(freq - 24, t + dur);
+                    g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(t); osc.stop(t + dur + 0.05); t += dur + 0.05;
+                });
+            }
+        } catch (_) {}
+    }
+
+    function hideEndScreen() {
+        endActive = false;
+        if (endReqId) cancelAnimationFrame(endReqId);
+        clearEndScene();
+        endEl.classList.remove("show", "lose");
+    }
+
+    function showEndScreen(winner) {
+        const isWin = !winner.isAI;
+        clearEndScene();
+        endMode = isWin ? "win" : "lose";
+        endEl.classList.toggle("lose", !isWin);
+        document.getElementById("end-title").textContent = isWin ? "🎉 SIEG! 🎉" : "HAHA! VERLOREN!";
+        document.getElementById("end-subtitle").textContent = isWin ? "Du hast alle abgezogen – Feuerwerk ab!" : `${winner.name} gewinnt! Besser beim nächsten Mal!`;
+        if (isWin) {
+            endSmiley = create3DSmiley(0xffdd00, false); endSmiley.scale.setScalar(0.68); endSmiley.position.set(0, -0.75, 0.8);
+            endRoot.add(endSmiley); spawnFireworkBurst(); spawnFireworkBurst(); lastBurstTime = performance.now() * 0.001;
+        } else {
+            endSmiley = create3DSmiley(0xff1122, false); endSmiley.scale.setScalar(0.95); endSmiley.position.set(0, -0.25, 1.2);
+            endRoot.add(endSmiley); triggerShake();
+        }
+        endEl.classList.add("show"); endActive = true; animateEndScreen(); playEndSound(isWin);
+        speak(isWin ? "Sieg! Du hast gewonnen! Feuerwerk!" : `Ha ha ha! Verloren! ${winner.name} hat dich fertig gemacht!`);
+    }
+
+    document.getElementById("btn-end-again").onclick = () => { hideEndScreen(); startGame(); };
+    document.getElementById("btn-end-setup").onclick = () => { hideEndScreen(); openSetupModal(); };
+
+    let introActive = true, introReqId = null;
+    const introContainer = document.getElementById("introCanvasContainer");
+    const introScene = new THREE.Scene();
+    const introCamera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);
+    const introRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    configureRendererPBR(introRenderer);
+    introScene.environment = createEnvTexture(introRenderer);
+    introContainer.appendChild(introRenderer.domElement);
+
+    introScene.add(new THREE.AmbientLight(0xfff5e4, 0.34));
+    const introDir = new THREE.DirectionalLight(0xfff0cc, 0.85); introDir.position.set(5, 10, 7); introDir.castShadow = true; introScene.add(introDir);
+    const introRim = new THREE.PointLight(0xffb703, 0.65, 24); introRim.position.set(-5, 2, -4); introScene.add(introRim);
+
+    function adjustIntroCam() {
+        const aspect = Math.max(0.4, innerWidth / Math.max(1, innerHeight));
+        introCamera.aspect = aspect;
+        if (aspect < 1) { introCamera.fov = 55; introCamera.position.set(0, 0, (9 / aspect) * 0.85); }
+        else { introCamera.fov = 45; introCamera.position.set(0, 0, 8.5); }
+        introCamera.lookAt(0, 0, 0); introCamera.updateProjectionMatrix();
+    }
+    adjustIntroCam();
+
+    const floorCardsGroup = new THREE.Group(); introScene.add(floorCardsGroup);
+    for (let i = 0; i < 32; i++) {
+        const card = createRommeCardMesh(false); card.scale.setScalar(0.7);
+        const rad = 1.2 + Math.random() * 3.8, angle = Math.random() * Math.PI * 2;
+        card.position.set(Math.cos(angle) * rad, -2.3 + Math.random() * 0.08, Math.sin(angle) * rad);
+        card.rotation.set(-Math.PI / 2, 0, Math.random() * Math.PI * 2);
+        floorCardsGroup.add(card);
+    }
+
+    const flutterCards = [];
+    const introRanks = ["A", "K", "D", "B", "10", "7", "JOKER", "A"];
+    for (let i = 0; i < 18; i++) {
+        const card = createRommeCardMesh(true, introRanks[i % introRanks.length]); card.scale.setScalar(0.65);
+        const sx = (Math.random() - 0.5) * 8, sy = -4 - Math.random() * 2, sz = (Math.random() - 0.5) * 4;
+        card.userData = {
+            startX: sx, startY: sy, startZ: sz,
+            targetX: -sx + (Math.random() - 0.5) * 4, peakY: 2.5 + Math.random() * 2.5,
+            targetY: -4 - Math.random() * 2, targetZ: sz + (Math.random() - 0.5) * 2,
+            rotSpeedX: (Math.random() - 0.5) * 0.15, rotSpeedY: (Math.random() - 0.5) * 0.18, rotSpeedZ: (Math.random() - 0.5) * 0.12,
+            duration: 2.2 + Math.random() * 1.5, startTime: performance.now() * 0.001 + Math.random() * 3
+        };
+        card.position.set(sx, sy, sz);
+        introScene.add(card); flutterCards.push(card);
+    }
+
+    const introSmileys = [];
+    const INTRO_COLORS = [0xff1122, 0xffdd00, 0x00e639, 0x0077ff];
+    const CIRCLE_RADIUS = 1.45;
+    for (let i = 0; i < 4; i++) {
+        const smiley = create3DSmiley(INTRO_COLORS[i], false);
+        const angle = i * (2 * Math.PI / 4);
+        smiley.position.set(Math.sin(angle) * CIRCLE_RADIUS, -0.6, Math.cos(angle) * CIRCLE_RADIUS);
+        smiley.scale.setScalar(0.34);
+        smiley.userData = { angleOffset: angle, baseY: -0.6 };
+        introScene.add(smiley); introSmileys.push(smiley);
+    }
+
+    function animateIntro() {
+        if (!introActive) return;
+        introReqId = requestAnimationFrame(animateIntro);
+        const time = performance.now() * 0.001;
+        flutterCards.forEach(card => {
+            const ud = card.userData, elapsed = time - ud.startTime;
+            if (elapsed < 0) return;
+            const p = (elapsed % ud.duration) / ud.duration;
+            const easeP = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            card.position.set(
+                ud.startX + easeP * (ud.targetX - ud.startX),
+                ud.startY + easeP * (ud.targetY - ud.startY) + Math.sin(p * Math.PI) * (ud.peakY - ud.startY),
+                ud.startZ + easeP * (ud.targetZ - ud.startZ)
+            );
+            card.rotation.x += ud.rotSpeedX; card.rotation.y += ud.rotSpeedY; card.rotation.z += ud.rotSpeedZ;
+        });
+        introSmileys.forEach((s, idx) => {
+            const ang = s.userData.angleOffset + time * 0.35;
+            s.position.set(Math.sin(ang) * CIRCLE_RADIUS, s.userData.baseY + Math.abs(Math.sin(time * 3.2 + idx * 0.8)) * 0.75, Math.cos(ang) * CIRCLE_RADIUS);
+            s.lookAt(introCamera.position.x, s.position.y, introCamera.position.z);
+        });
+        introRenderer.render(introScene, introCamera);
+    }
+    animateIntro();
+
+    const ruleContainer = document.getElementById("ruleCanvasContainer");
+    const ruleScene = new THREE.Scene();
+    const ruleCamera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);
+    const ruleRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    configureRendererPBR(ruleRenderer);
+    ruleScene.environment = createEnvTexture(ruleRenderer);
+    ruleContainer.appendChild(ruleRenderer.domElement);
+
+    ruleScene.add(new THREE.AmbientLight(0xfff5e4, 0.34));
+    const mainLight = new THREE.DirectionalLight(0xfff3d6, 0.85); mainLight.position.set(5, 8, 6); mainLight.castShadow = true; ruleScene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0x7cc4ff, 0.32); fillLight.position.set(-5, 3, 2); ruleScene.add(fillLight);
+
+    const ruleGroup = new THREE.Group(); ruleScene.add(ruleGroup);
+    let ruleAnimId = 0, ruleAnimStart = 0, ruleAnimDur = 7000;
+    let smileyObj1 = null, smileyObj2 = null, multiSmileys = [], extraCrosses = [], extraProps = [], currentChosenRommeSuit = SUITS[0];
+
+    function getXSpan() { return ruleCamera.aspect < 1 ? Math.max(1.4, ruleCamera.aspect * 2.2) : 2.5; }
+    function adjustRuleCamera() {
+        const aspect = Math.max(0.4, innerWidth / Math.max(1, innerHeight));
+        ruleCamera.aspect = aspect;
+        if (aspect < 1) { ruleCamera.fov = 55; ruleCamera.position.set(0, 0, (9 / aspect) * 0.75); }
+        else { ruleCamera.fov = 45; ruleCamera.position.set(0, 0, 9); }
+        ruleCamera.lookAt(0, 0, 0); ruleCamera.updateProjectionMatrix();
+    }
+
+    function cleanup3DGroup() {
+        while (ruleGroup.children.length > 0) {
+            const obj = ruleGroup.children[0]; ruleGroup.remove(obj);
+            obj.traverse((child) => {
+                if (child.isMesh) {
+                    if (child.geometry && !Object.values(SMILEY_GEOS).includes(child.geometry) && child.geometry !== rommeCardGeo) child.geometry.dispose?.();
+                    if (child.material) {
+                        if (Array.isArray(child.material)) child.material.forEach(m => { if (m.map && m.map !== rommeBackMaterial.map) m.map.dispose(); m.dispose(); });
+                        else { if (child.material.map && child.material.map !== rommeBackMaterial.map) child.material.map.dispose(); child.material.dispose(); }
+                    }
+                }
+            });
+        }
+        multiSmileys = []; extraCrosses = []; extraProps = []; smileyObj1 = null; smileyObj2 = null;
+    }
+
+    function buildRule3D(idx, suitObj) {
+        cleanup3DGroup(); adjustRuleCamera(); ruleAnimId = idx; currentChosenRommeSuit = suitObj || SUITS[0];
+        const spanX = getXSpan(), baseSmileyScale = ruleCamera.aspect < 1 ? 0.38 : 0.45, smallScale = ruleCamera.aspect < 1 ? 0.24 : 0.30;
+
+        if (idx === 1) {
+            smileyObj1 = create3DSmiley(getRandomColor(), true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.0, 1.0); ruleGroup.add(smileyObj1);
+            const cross = createRedCross(); cross.position.set(0, -1.0, 2.1); cross.scale.setScalar(0.7); ruleGroup.add(cross); extraCrosses.push(cross);
+            const skipCard = createRommeCardMesh(true, 'A'); skipCard.position.set(0, 1.3, 1.0); skipCard.userData = { type: 'rommeFloatCard' }; ruleGroup.add(skipCard); extraProps.push(skipCard);
+        } else if (idx === 2) {
+            const fourColors = getUniqueFourColors(), spacing = Math.min(spanX * 0.9, 1.6), startX = -((4 - 1) * spacing) / 2;
+            const centerDeck = buildRommeDeckStack({ cardCount: 8, stepY: 0.03, stepZ: 0.03 }); centerDeck.position.set(0, 1.4, 0.5); ruleGroup.add(centerDeck);
+            fourColors.forEach((col, i) => {
+                const posX = startX + i * spacing, s = create3DSmiley(col, true); s.scale.setScalar(smallScale); s.position.set(posX, -1.1, 1.0); ruleGroup.add(s); multiSmileys.push(s);
+                for (let c = 0; c < 2; c++) {
+                    const drawCard = createRommeCardMesh(false); drawCard.scale.setScalar(0.5); drawCard.position.set(0, 1.5, 0.6);
+                    drawCard.userData = { type: 'rommeDrawToPlayer', targetX: posX + (c - 0.5) * 0.25, targetY: -0.1, delay: i * 250 + c * 150 };
+                    ruleGroup.add(drawCard); extraProps.push(drawCard);
+                }
+            });
+        } else if (idx === 3) {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.0, 1.0); ruleGroup.add(smileyObj1);
+            const x2Mesh = createX2BoardMesh(); x2Mesh.position.set(0, 1.1, 1.2); x2Mesh.userData = { type: 'x2Board' }; ruleGroup.add(x2Mesh); extraProps.push(x2Mesh);
+        } else if (idx === 4) {
+            const dualColors = getUniqueFourColors();
+            smileyObj1 = create3DSmiley(dualColors[0], true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-spanX * 1.1, -1.1, 1.0);
+            smileyObj2 = create3DSmiley(dualColors[1], true); smileyObj2.scale.setScalar(baseSmileyScale); smileyObj2.position.set(spanX * 1.1, -1.1, 1.0);
+            ruleGroup.add(smileyObj1, smileyObj2);
+            for (let c = 0; c < 4; c++) {
+                const c1 = createRommeCardMesh(true); c1.scale.setScalar(0.55); c1.position.set(-spanX * 1.1 + (c - 1.5) * 0.2, 0.9, 0.8 + c * 0.02);
+                c1.userData = { type: 'rommeSwapHandArc', startX: -spanX * 1.1 + (c - 1.5) * 0.2, endX: spanX * 1.1 + (c - 1.5) * 0.2, baseY: 0.9 };
+                const c2 = createRommeCardMesh(true); c2.scale.setScalar(0.55); c2.position.set(spanX * 1.1 + (c - 1.5) * 0.2, 0.9, 0.8 + c * 0.02);
+                c2.userData = { type: 'rommeSwapHandArc', startX: spanX * 1.1 + (c - 1.5) * 0.2, endX: -spanX * 1.1 + (c - 1.5) * 0.2, baseY: 0.9 };
+                ruleGroup.add(c1, c2); extraProps.push(c1, c2);
+            }
+        } else if (idx === 5) {
+            smileyObj1 = create3DSmiley(getRandomColor(), true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.1, 1.0); ruleGroup.add(smileyObj1);
+            const spacing = 0.35, fanStartX = -((3 - 1) * spacing) / 2, highRanks = ['K', 'D', 'A'];
+            for (let c = 0; c < 3; c++) {
+                const targetX = fanStartX + c * spacing;
+                const oldC = createRommeCardMesh(true, highRanks[c]); oldC.scale.setScalar(0.55); oldC.position.set(targetX, 0.8, 0.8 + c * 0.02); oldC.userData = { type: 'rommeOldCardFly', startX: targetX }; ruleGroup.add(oldC); extraProps.push(oldC);
+                const newC = createRommeCardMesh(false); newC.scale.setScalar(0.55); newC.position.set(spanX * 2.5, 0.8, 0.8 + c * 0.02); newC.userData = { type: 'rommeNewCardFly', targetX: targetX }; ruleGroup.add(newC); extraProps.push(newC);
+            }
+        } else if (idx === 6 || idx === 13) {
+            ruleCamera.position.set(0, 2.0, 9.0); ruleCamera.lookAt(0, -0.3, 0);
+            const radius = 1.8, angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3], colors = getUniqueFourColors();
+            angles.forEach((ang, i) => {
+                const posX = Math.sin(ang) * radius, posZ = Math.cos(ang) * radius * 0.6;
+                const s = create3DSmiley(colors[i], false); s.scale.setScalar(smallScale); s.position.set(posX, -1.2, posZ); ruleGroup.add(s); multiSmileys.push(s);
+                const targetIdx = idx === 6 ? (i + 1) % 3 : (i + 2) % 3;
+                const fanGroup = new THREE.Group(); fanGroup.position.set(posX, 0.4, posZ);
+                const cardSpacing = 0.25, fanStartX = -((2 - 1) * cardSpacing) / 2;
+                for (let c = 0; c < 2; c++) {
+                    const card = createRommeCardMesh(true); card.scale.setScalar(0.45); card.position.set(fanStartX + c * cardSpacing, 0, c * 0.01);
+                    card.userData = { type: idx === 6 ? 'rommeCounterClockwiseHandCard' : 'rommeClockwiseHandCard', startAngle: ang, targetAngle: angles[targetIdx] };
+                    fanGroup.add(card); extraProps.push(card);
+                }
+                ruleGroup.add(fanGroup);
+            });
+        } else if (idx === 7) {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.1, 1.0); ruleGroup.add(smileyObj1);
+            const jokerCard = createRommeCardMesh(true, 'JOKER'); jokerCard.scale.setScalar(0.85); jokerCard.position.set(0, 1.2, 1.0); jokerCard.userData = { type: 'rommeFloatCard' }; ruleGroup.add(jokerCard); extraProps.push(jokerCard);
+        } else if (idx === 8) {
+            const dualColors = getUniqueFourColors();
+            smileyObj1 = create3DSmiley(dualColors[0], true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-spanX * 0.9, -1.2, 1.0);
+            smileyObj2 = create3DSmiley(dualColors[1], true); smileyObj2.scale.setScalar(baseSmileyScale); smileyObj2.position.set(spanX * 0.9, -1.2, 1.0);
+            ruleGroup.add(smileyObj1, smileyObj2);
+            const makeHand = (posX, faceIndices) => {
+                const spacing = 0.28, fanStartX = -((5 - 1) * spacing) / 2, faceRanks = ['B', 'D', 'K'];
+                for (let c = 0; c < 5; c++) {
+                    const isFace = faceIndices.includes(c), rank = isFace ? faceRanks[c % 3] : String(c + 3);
+                    const cardMesh = createRommeCardMesh(true, rank); cardMesh.scale.setScalar(0.55); cardMesh.position.set(posX + fanStartX + c * spacing, 0.7, 0.8 + c * 0.02);
+                    cardMesh.rotation.z = (c - 2) * -0.06; cardMesh.userData = { type: 'rommeFaceCardFly', isFace, startY: 0.7 };
+                    ruleGroup.add(cardMesh); extraProps.push(cardMesh);
+                }
+            };
+            makeHand(-spanX * 0.9, [1, 3]); makeHand(spanX * 0.9, [0, 2, 4]);
+        } else if (idx === 9) {
+            smileyObj1 = create3DSmiley(getRandomColor(), true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-0.8, -1.2, 1.0); ruleGroup.add(smileyObj1);
+            const sourceDeck = buildRommeDeckStack({ cardCount: 8, stepY: 0.03, stepZ: 0.03 }); sourceDeck.scale.setScalar(0.7); sourceDeck.position.set(1.2, 1.1, 0.2); ruleGroup.add(sourceDeck);
+            for (let i = 0; i < 3; i++) {
+                const flyCard = createRommeCardMesh(false); flyCard.scale.setScalar(0.6); flyCard.position.set(1.2, 1.2, 0.3);
+                flyCard.userData = { type: 'rommePenaltyFlyCard', idx: i, startX: 1.2, startY: 1.2, startZ: 0.3, targetX: -0.8 + (i - 1) * 0.35, targetY: 0.7, targetZ: 0.9 + i * 0.03 };
+                ruleGroup.add(flyCard); extraProps.push(flyCard);
+            }
+        } else if (idx === 10) {
+            smileyObj1 = create3DSmiley(getRandomColor(), true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-0.8, -1.2, 1.0); ruleGroup.add(smileyObj1);
+            const aceCard = createRommeCardMesh(true, 'A'); aceCard.scale.setScalar(0.75); aceCard.position.set(1.1, 1.1, 0.5); aceCard.userData = { type: 'rommeFloatCard' }; ruleGroup.add(aceCard); extraProps.push(aceCard);
+            for (let i = 0; i < 2; i++) {
+                const flyCard = createRommeCardMesh(false); flyCard.scale.setScalar(0.55); flyCard.position.set(1.1, 1.1, 0.4);
+                flyCard.userData = { type: 'rommePenaltyFlyCard', idx: i, startX: 1.1, startY: 1.1, startZ: 0.4, targetX: -0.8 + (i - 0.5) * 0.35, targetY: 0.7, targetZ: 0.9 + i * 0.03 };
+                ruleGroup.add(flyCard); extraProps.push(flyCard);
+            }
+        } else if (idx === 11) {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.2, 1.0); ruleGroup.add(smileyObj1);
+            const spacing = 0.2, fanStartX = -((12 - 1) * spacing) / 2;
+            for (let c = 0; c < 12; c++) {
+                const card = createRommeCardMesh(true); card.scale.setScalar(0.45); const posX = fanStartX + c * spacing;
+                card.position.set(posX, 0.8, 0.8 + c * 0.02); card.userData = { type: 'rommeTrimToTenCard', isExcess: c >= 10, startX: posX };
+                ruleGroup.add(card); extraProps.push(card);
+            }
+        } else if (idx === 12) {
+            smileyObj1 = create3DSmiley(getRandomColor(), true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.2, 1.0); ruleGroup.add(smileyObj1);
+            const forbidMesh = createForbiddenMeldMesh(); forbidMesh.position.set(0, 1.1, 1.0); forbidMesh.userData = { type: 'rommeForbiddenSign' }; ruleGroup.add(forbidMesh); extraProps.push(forbidMesh);
+        } else if (idx === 14) {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.1, 1.0); ruleGroup.add(smileyObj1);
+            const hiddenCard = createRommeCardMesh(false); hiddenCard.scale.setScalar(0.95); hiddenCard.position.set(0, 1.25, 1.0); hiddenCard.userData = { type: 'rommeFloatCard' }; ruleGroup.add(hiddenCard); extraProps.push(hiddenCard);
+        } else if (idx === 15) {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.1, 1.0); ruleGroup.add(smileyObj1);
+            const wheelMesh = createSuitWishWheelMesh(currentChosenRommeSuit); wheelMesh.position.set(0, 1.2, 1.0); wheelMesh.userData = { type: 'rommeSuitWheel' }; ruleGroup.add(wheelMesh); extraProps.push(wheelMesh);
+        } else if (idx === 16) {
+            const clockMesh = createRetroClockGroup(); clockMesh.position.set(0, 0.2, 0.2); ruleGroup.add(clockMesh);
+            const hand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.02, 0.06), new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4, roughness: 0.25 }));
+            hand.geometry.translate(0, 0.51, 0); hand.position.set(0, 0.2, 0.36); hand.userData = { type: 'rommeClockHand' }; ruleGroup.add(hand); extraProps.push(hand);
+            [{ key: '6', pos: [0, -1.5, 0.8] }, { key: '3', pos: [1.6, 0.2, 0.8] }, { key: '12', pos: [0, 1.9, 0.8] }, { key: '9', pos: [-1.6, 0.2, 0.8] }].forEach(cfg => {
+                const s = create3DSmiley(getRandomColor(), false); s.scale.setScalar(smallScale); s.position.set(...cfg.pos); s.userData = { key: cfg.key, baseScale: smallScale }; ruleGroup.add(s); multiSmileys.push(s);
+            });
+        } else {
+            smileyObj1 = create3DSmiley(getRandomColor(), false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(0, -1.0, 1.0); ruleGroup.add(smileyObj1);
+        }
+    }
+
+    function animateTears(smiley, elapsed) {
+        if (smiley?.userData?.tears) {
+            smiley.userData.tears.forEach(tear => {
+                const side = tear.userData.side, progress = ((elapsed * 0.003) + tear.userData.offset) % 1;
+                tear.position.set(side * 0.85 + side * 1.65 * progress, 0.3 + Math.sin(progress * Math.PI) * 0.6 - progress * 0.8, 1.7 + progress * 0.3);
+                const scale = Math.sin(progress * Math.PI);
+                tear.scale.set(1.2 * scale, 0.7 * scale, 0.7 * scale); tear.rotation.z = side * progress * -1.2;
+            });
+        }
+    }
+
+    (function animateRule3D() {
+        requestAnimationFrame(animateRule3D);
+        if (!ruleOverlayOpen || ruleAnimStart === 0) return;
+        const time = performance.now(), elapsed = time - ruleAnimStart, totalDur = Math.max(ruleAnimDur, 7000), radius = 1.8;
+
+        if (ruleAnimId === 1 && smileyObj1) {
+            animateTears(smileyObj1, elapsed); smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.004)) * 0.2; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            if (extraCrosses[0]) extraCrosses[0].position.y = smileyObj1.position.y;
+            extraProps.forEach(p => { if (p.userData.type === 'rommeFloatCard') { p.rotation.y = Math.sin(time * 0.004) * 0.4; p.position.y = 1.3 + Math.sin(time * 0.005) * 0.15; } });
+        } else if (ruleAnimId === 2 && multiSmileys.length > 0) {
+            multiSmileys.forEach((s, idx) => { animateTears(s, elapsed); s.position.y = -1.1 + Math.abs(Math.sin(time * 0.005 + idx * 0.5)) * 0.25; s.lookAt(ruleCamera.position.x, s.position.y, ruleCamera.position.z); });
+            extraProps.forEach(p => {
+                if (p.userData.type === 'rommeDrawToPlayer') {
+                    const rawP = Math.min(1, Math.max(0, elapsed - p.userData.delay) / 1200), easeP = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                    p.position.x = easeP * p.userData.targetX; p.position.y = 1.5 + easeP * (p.userData.targetY - 1.5) + Math.sin(rawP * Math.PI) * 1.0; p.rotation.y = rawP * Math.PI * 2;
+                }
+            });
+        } else if (ruleAnimId === 3 && smileyObj1) {
+            smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.008)) * 0.45; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => { if (p.userData.type === 'x2Board') { p.position.y = smileyObj1.position.y + 1.9 + Math.sin(time * 0.005) * 0.1; p.rotation.y = Math.sin(time * 0.004) * 0.2; } });
+        } else if (ruleAnimId === 4 && smileyObj1 && smileyObj2) {
+            animateTears(smileyObj1, elapsed); animateTears(smileyObj2, elapsed);
+            smileyObj1.position.y = -1.1 + Math.abs(Math.sin(time * 0.005)) * 0.2; smileyObj2.position.y = -1.1 + Math.abs(Math.sin(time * 0.005 + 0.5)) * 0.2;
+            smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z); smileyObj2.lookAt(ruleCamera.position.x, smileyObj2.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => {
+                if (p.userData.type === 'rommeSwapHandArc') {
+                    const prog = Math.min(1, elapsed / 2400), easeP = prog < 0.5 ? 4 * prog * prog * prog : 1 - Math.pow(-2 * prog + 2, 3) / 2;
+                    p.position.x = p.userData.startX + easeP * (p.userData.endX - p.userData.startX); p.position.y = p.userData.baseY + Math.sin(prog * Math.PI) * 2.2; p.rotation.y = prog * Math.PI * 4;
+                }
+            });
+        } else if (ruleAnimId === 5 && smileyObj1) {
+            animateTears(smileyObj1, elapsed); smileyObj1.position.y = -1.1 + Math.abs(Math.sin(time * 0.008)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(c => {
+                if (c.userData.type === 'rommeOldCardFly') {
+                    const rawP = Math.min(1, elapsed / (totalDur * 0.4)), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                    c.position.x = c.userData.startX - p * 5.0; c.position.y = 0.8 + Math.sin(rawP * Math.PI) * 2.0; c.rotation.z = -p * Math.PI * 2;
+                } else if (c.userData.type === 'rommeNewCardFly') {
+                    const delay = totalDur * 0.3;
+                    if (elapsed > delay) {
+                        const rawP = Math.min(1, (elapsed - delay) / (totalDur * 0.5)), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                        c.position.x = 5.0 + p * (c.userData.targetX - 5.0); c.position.y = 0.8 + Math.sin(rawP * Math.PI) * 2.2; c.rotation.y = rawP * Math.PI * 3;
+                    }
+                }
+            });
+        } else if (ruleAnimId === 6 || ruleAnimId === 13) {
+            multiSmileys.forEach((s, idx) => { s.position.y = -1.2 + Math.abs(Math.sin(time * 0.005 + idx)) * 0.15; s.lookAt(ruleCamera.position.x, s.position.y, ruleCamera.position.z); });
+            const rawP = Math.min(1, elapsed / (totalDur * 0.85)), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+            extraProps.forEach(card => {
+                if (card.userData.type === 'rommeClockwiseHandCard') {
+                    let targetAng = card.userData.targetAngle; if (targetAng > card.userData.startAngle) targetAng -= Math.PI * 2;
+                    const cur = card.userData.startAngle + p * (targetAng - card.userData.startAngle);
+                    card.parent.position.set(Math.sin(cur) * radius, 0.4 + Math.sin(rawP * Math.PI) * 2.0, Math.cos(cur) * radius * 0.6); card.rotation.y = rawP * Math.PI * 3;
+                } else if (card.userData.type === 'rommeCounterClockwiseHandCard') {
+                    let targetAng = card.userData.targetAngle; if (targetAng < card.userData.startAngle) targetAng += Math.PI * 2;
+                    const cur = card.userData.startAngle + p * (targetAng - card.userData.startAngle);
+                    card.parent.position.set(Math.sin(cur) * radius, 0.4 + Math.sin(rawP * Math.PI) * 2.0, Math.cos(cur) * radius * 0.6); card.rotation.y = -rawP * Math.PI * 3;
+                }
+            });
+        } else if (ruleAnimId === 7 && smileyObj1) {
+            smileyObj1.position.y = -1.1 + Math.abs(Math.sin(time * 0.007)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => { if (p.userData.type === 'rommeFloatCard') { p.rotation.y = Math.sin(time * 0.005) * 0.45; p.position.y = 1.2 + Math.sin(time * 0.006) * 0.18; } });
+        } else if (ruleAnimId === 8) {
+            if (smileyObj1) { animateTears(smileyObj1, elapsed); smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z); }
+            if (smileyObj2) { animateTears(smileyObj2, elapsed); smileyObj2.lookAt(ruleCamera.position.x, smileyObj2.position.y, ruleCamera.position.z); }
+            extraProps.forEach(card => {
+                if (card.userData.type === 'rommeFaceCardFly' && card.userData.isFace && elapsed > 1000) {
+                    const rawP = Math.min(1, (elapsed - 1000) / (totalDur - 1000)), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                    card.position.y = card.userData.startY + Math.sin(rawP * Math.PI) * 1.2; card.rotation.y = rawP * Math.PI * 4;
+                }
+            });
+        } else if (ruleAnimId === 9 || ruleAnimId === 10) {
+            if (smileyObj1) { animateTears(smileyObj1, elapsed); smileyObj1.position.y = -1.2 + Math.abs(Math.sin(time * 0.008)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z); }
+            extraProps.forEach(c => {
+                if (c.userData.type === 'rommePenaltyFlyCard') {
+                    const delay = c.userData.idx * 550 + 600;
+                    if (elapsed > delay) {
+                        const rawP = Math.min(1, (elapsed - delay) / 900), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                        c.position.set(c.userData.startX + p * (c.userData.targetX - c.userData.startX), c.userData.startY + p * (c.userData.targetY - c.userData.startY) + Math.sin(rawP * Math.PI) * 1.8, c.userData.startZ + p * (c.userData.targetZ - c.userData.startZ));
+                        c.rotation.y = rawP * Math.PI * 4;
+                    }
+                } else if (c.userData.type === 'rommeFloatCard') c.rotation.y = Math.sin(time * 0.005) * 0.35;
+            });
+        } else if (ruleAnimId === 11 && smileyObj1) {
+            smileyObj1.position.y = -1.2 + Math.abs(Math.sin(time * 0.008)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(c => {
+                if (c.userData.type === 'rommeTrimToTenCard' && c.userData.isExcess) {
+                    const rawP = Math.min(1, Math.max(0, elapsed - 900) / 1400), p = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+                    c.position.x = c.userData.startX + p * 4.5; c.position.y = 0.8 + Math.sin(rawP * Math.PI) * 2.2; c.rotation.z = -p * Math.PI * 3;
+                }
+            });
+        } else if (ruleAnimId === 12 && smileyObj1) {
+            animateTears(smileyObj1, elapsed); smileyObj1.position.y = -1.2 + Math.abs(Math.sin(time * 0.008)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => { if (p.userData.type === 'rommeForbiddenSign') { p.position.y = 1.1 + Math.sin(time * 0.005) * 0.15; p.rotation.y = Math.sin(time * 0.004) * 0.25; } });
+        } else if (ruleAnimId === 14 && smileyObj1) {
+            smileyObj1.position.y = -1.1 + Math.abs(Math.sin(time * 0.007)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => { if (p.userData.type === 'rommeFloatCard') { p.rotation.y = Math.PI + Math.sin(time * 0.005) * 0.35; p.position.y = 1.25 + Math.sin(time * 0.006) * 0.16; } });
+        } else if (ruleAnimId === 15 && smileyObj1) {
+            smileyObj1.position.y = -1.1 + Math.abs(Math.sin(time * 0.007)) * 0.35; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+            extraProps.forEach(p => { if (p.userData.type === 'rommeSuitWheel') { p.rotation.z = Math.sin(elapsed * 0.003) * 0.2; p.scale.setScalar(1 + Math.sin(time * 0.008) * 0.15); } });
+        } else if (ruleAnimId === 16) {
+            const cycleDur = totalDur / 5, sequenceKeys = ['6', '3', '12', '9', '6'];
+            const activeKey = sequenceKeys[Math.min(4, Math.floor(elapsed / cycleDur))];
+            multiSmileys.forEach(s => {
+                s.lookAt(ruleCamera.position.x, s.position.y, ruleCamera.position.z);
+                const localP = (elapsed % cycleDur) / cycleDur;
+                s.scale.setScalar(s.userData.key === activeKey ? s.userData.baseScale * (1 + Math.sin(localP * Math.PI) * 0.75) : s.userData.baseScale);
+            });
+            extraProps.forEach(p => { if (p.userData.type === 'rommeClockHand') p.rotation.z = elapsed * 0.003; });
+        } else if (smileyObj1) {
+            smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.004)) * 0.3; smileyObj1.lookAt(ruleCamera.position.x, smileyObj1.position.y, ruleCamera.position.z);
+        }
+        ruleRenderer.render(ruleScene, ruleCamera);
+    })();
+
+    const introEl = document.getElementById("intro-screen");
+    const rulesEl = document.getElementById("rules-screen");
+    const drawerEl = document.getElementById("side-drawer");
+    const backdropEl = document.getElementById("drawer-backdrop");
+
+    function showIntroScreen() {
+        hideEndScreen(); rulesEl.classList.remove("show"); document.getElementById("modal-overlay").classList.add("hidden");
+        introEl.style.display = "flex"; requestAnimationFrame(() => introEl.classList.remove("hidden"));
+        if (!introActive) { introActive = true; animateIntro(); }
+    }
+    function showRulesScreen() {
+        hideEndScreen(); introActive = false; if (introReqId) cancelAnimationFrame(introReqId);
+        introEl.classList.add("hidden"); setTimeout(() => { if (introEl.classList.contains("hidden")) introEl.style.display = "none"; }, 380);
+        document.getElementById("modal-overlay").classList.add("hidden"); rulesEl.classList.add("show");
+    }
+    function setDrawerOpen(open) { drawerEl.classList.toggle("open", open); backdropEl.classList.toggle("open", open); }
+
+    document.getElementById("startIntroBtn").onclick = () => {
+        if (!muted) { try { const AC = window.AudioContext || window.webkitAudioContext; audioCtx = audioCtx || new AC(); audioCtx.resume?.(); } catch (_) {} }
+        showRulesScreen();
+    };
+    document.getElementById("btn-rules-back").onclick = showIntroScreen;
+    document.getElementById("btn-rules-next").onclick = () => { rulesEl.classList.remove("show"); openSetupModal(); };
+    document.getElementById("btn-menu-toggle").onclick = () => setDrawerOpen(true);
+    document.getElementById("drawer-edge-handle").onclick = () => setDrawerOpen(!drawerEl.classList.contains("open"));
+    document.getElementById("btn-drawer-close").onclick = () => setDrawerOpen(false);
+    backdropEl.onclick = () => setDrawerOpen(false);
+
+    function speak(text, { rate = 1.1, pitch = 1.1, interrupt = true, onEnd = null } = {}) {
+        if (!voiceEnabled || !("speechSynthesis" in window)) { onEnd?.(); return; }
+        try {
+            if (interrupt) speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = rate; u.pitch = pitch;
+            const voices = speechSynthesis.getVoices();
+            const v = voices.find(x => x.lang.startsWith("de") && x.name.includes("Google") && !x.name.toLowerCase().includes("male")) ||
+                      voices.find(x => x.lang.startsWith("de") && (x.name.includes("Katja") || x.name.includes("Marlene") || x.name.includes("Anna") || x.name.includes("Female"))) ||
+                      voices.find(x => x.lang?.toLowerCase().startsWith("de"));
+            if (v) u.voice = v;
+            activeUtterance = u;
+            let done = false;
+            const finish = () => { if (!done) { done = true; if (activeUtterance === u) activeUtterance = null; onEnd?.(); } };
+            u.onend = finish; u.onerror = finish; speechSynthesis.speak(u);
+        } catch (_) { onEnd?.(); }
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+    function normalizeRange() {
+        let min = parseInt(config.minChaos, 10) || 1, max = parseInt(config.maxChaos, 10) || min;
+        if (min > max) [min, max] = [max, min];
+        config.minChaos = Math.max(1, Math.min(16, min)); config.maxChaos = Math.max(config.minChaos, Math.min(16, max));
+    }
+    function rollNextTarget() { normalizeRange(); return Math.floor(Math.random() * (config.maxChaos - config.minChaos + 1)) + config.minChaos; }
+    function updateChaosBadge() { document.getElementById("chaos-counter").textContent = config.testMode ? "TEST" : `${state.chaosCount}/${state.nextChaosTarget}`; }
+    function showToast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600); }
+    function setPhaseText(text, mode = "normal") { const el = document.getElementById("phase-pill"); el.textContent = text; el.className = "phase-pill" + (mode === "highlight" ? " highlight" : mode === "warn" ? " warn" : ""); }
+    function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    function playSirenSafe(done) {
+        let finished = false;
+        const finish = () => { if (!finished) { finished = true; done(); } };
+        if (muted) { finish(); return; }
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            audioCtx = audioCtx || new AC(); audioCtx.resume?.();
+            const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(950, now + 0.4);
+            osc.frequency.linearRampToValueAtTime(400, now + 0.8); osc.frequency.linearRampToValueAtTime(950, now + 1.2);
+            gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.25, now + 0.1);
+            gain.gain.setValueAtTime(0.25, now + 1.1); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 1.3);
+            setTimeout(finish, 1300);
+        } catch (_) { finish(); }
+    }
+
+    function clearRuleTimers() { clearInterval(ruleTimer); clearTimeout(ruleFallbackTimeout); ruleTimer = null; ruleFallbackTimeout = null; }
+    function closeRuleOverlay({ cancelSpeech = false } = {}) {
+        if (!ruleOverlayOpen) return;
+        clearRuleTimers();
+        if (cancelSpeech && "speechSynthesis" in window) try { speechSynthesis.cancel(); } catch (_) {}
+        activeUtterance = null;
+        document.getElementById("rule-3d-overlay").classList.remove("show");
+        ruleOverlayOpen = false; ruleAnimStart = 0; renderAll();
+        const zeroPlayer = state.players.find(p => p.hand.length === 0);
+        if (zeroPlayer) { pendingAfterRule = null; endGameWinner(zeroPlayer); return; }
+        const cb = pendingAfterRule; pendingAfterRule = null; cb?.();
+    }
+
+    function openRuleOverlay(title, text, ruleIndex, suitObj) {
+        clearRuleTimers(); ruleOverlayOpen = true; buildRule3D(ruleIndex, suitObj); ruleAnimStart = performance.now();
+        const phrase = `Chaos! ${title}. ${text}`; ruleAnimDur = Math.max(6000, phrase.length * 105);
+        document.getElementById("rule-hud-title").textContent = title; document.getElementById("rule-hud-text").textContent = text;
+        document.getElementById("rule-3d-overlay").classList.add("show");
+        const bar = document.getElementById("read-progress-bar"); bar.style.width = "0%";
+        document.getElementById("btn-continue-rule").onclick = () => closeRuleOverlay({ cancelSpeech: true });
+        ruleTimer = setInterval(() => { if (ruleOverlayOpen) bar.style.width = Math.min(100, ((performance.now() - ruleAnimStart) / ruleAnimDur) * 100) + "%"; }, 120);
+        ruleFallbackTimeout = setTimeout(() => closeRuleOverlay({ cancelSpeech: false }), ruleAnimDur + 2500);
+        setTimeout(() => {
+            if (!ruleOverlayOpen) return;
+            speak(phrase, { onEnd: () => { if (!ruleOverlayOpen) return; bar.style.width = "100%"; clearRuleTimers(); ruleFallbackTimeout = setTimeout(() => closeRuleOverlay({ cancelSpeech: false }), 600); } });
+        }, 120);
+    }
+
+    function drawCardsToPlayer(player, count) {
+        let drawn = 0;
+        for (let k = 0; k < count; k++) { if (!ensureDrawPile()) break; player.hand.push(state.drawPile.pop()); drawn++; }
+        return drawn;
+    }
+
+    function passCardsRing(count, dir) {
+        const n = state.players.length; if (n < 2) return;
+        const outgoing = state.players.map(p => {
+            const actual = Math.min(count, Math.max(0, p.hand.length - 1)), picked = [];
+            for (let k = 0; k < actual; k++) { const idx = Math.floor(Math.random() * p.hand.length); picked.push(p.hand.splice(idx, 1)[0]); }
+            return picked;
+        });
+        for (let i = 0; i < n; i++) {
+            const targetIdx = (i + dir + n) % n;
+            state.players[targetIdx].hand.push(...outgoing[i]);
+            if (targetIdx === 0 && outgoing[i].length) state.lastDrawnUid = outgoing[i][0].uid;
+        }
+    }
+
+    function applyChaosEffects(index, ctx) {
+        state.activeChaosRule = index;
+        state.discardLocked = false; state.mustDrawDiscard = false; state.forbidAttachSuit = null;
+        state.requiredMeldSuit = null; state.forbidJokers = false; state.forbidInitialMeld = false; state.allowHiddenJoker = false;
+
+        if (index === 1) { state.skipNextPlayer = true; state.players[ctx.nextIdx].skipped = true; const top = state.discardPile[state.discardPile.length - 1]; state.forbidAttachSuit = top && !top.joker ? top.suit : null; }
+        else if (index === 2) { for (const p of state.players) drawCardsToPlayer(p, 2); }
+        else if (index === 3) { state.playAgainSamePlayer = true; state.requiredMeldSuit = ctx.suitKey; }
+        else if (index === 4) { const tmp = state.players[ctx.idxA].hand; state.players[ctx.idxA].hand = state.players[ctx.idxB].hand; state.players[ctx.idxB].hand = tmp; }
+        else if (index === 5) {
+            const active = state.players[state.currentPlayer];
+            if (active) {
+                const sorted = active.hand.slice().sort((a, b) => cardBasePoints(b) - cardBasePoints(a));
+                const dropCount = Math.min(3, Math.max(0, active.hand.length - 1)), toDrop = new Set(sorted.slice(0, dropCount).map(c => c.uid));
+                const dropped = active.hand.filter(c => toDrop.has(c.uid)); active.hand = active.hand.filter(c => !toDrop.has(c.uid));
+                state.discardPile.push(...dropped); drawCardsToPlayer(active, 3);
+            }
+        }
+        else if (index === 6) { passCardsRing(2, -1); }
+        else if (index === 9) {
+            state.mustDrawDiscard = true; const minLen = Math.min(...state.players.map(p => p.hand.length));
+            const smallest = state.players.filter(p => p.hand.length === minLen); ctx.smallestName = smallest.map(p => p.name).join(", ");
+            for (const p of smallest) drawCardsToPlayer(p, 3);
+        }
+        else if (index === 10) { drawCardsToPlayer(state.players[ctx.idxB], 2); }
+        else if (index === 11) {
+            for (const p of state.players) {
+                if (p.hand.length > 10) {
+                    const sorted = p.hand.slice().sort((a, b) => cardBasePoints(b) - cardBasePoints(a));
+                    const excessCount = p.hand.length - 10, dropIds = new Set(sorted.slice(0, excessCount).map(c => c.uid));
+                    const dropped = p.hand.filter(c => dropIds.has(c.uid)); p.hand = p.hand.filter(c => !dropIds.has(c.uid));
+                    state.discardPile.push(...dropped);
+                }
+            }
+        }
+        else if (index === 12) { state.forbidInitialMeld = true; }
+        else if (index === 13) { passCardsRing(2, -1); }
+        else if (index === 14) { state.allowHiddenJoker = true; }
+        else if (index === 16) { state.direction = -1; state.reverseRoundsLeft = state.players.length; }
+    }
+
+    function triggerChaosRule(onAfterClose = null) {
+        if (triggerInProgress || ruleOverlayOpen || state.phase === "over") return;
+        triggerInProgress = true; pendingAfterRule = onAfterClose; setDrawerOpen(false);
+        triggerShake(); triggerFlash(true);
+        const n = state.players.length, active = state.players[state.currentPlayer] || state.players[0];
+        const nextIdx = (state.currentPlayer + state.direction + n) % n;
+        const idxA = Math.floor(Math.random() * n); let idxB = Math.floor(Math.random() * n);
+        if (n > 1) while (idxB === idxA) idxB = Math.floor(Math.random() * n);
+        const suitObj = SUITS[Math.floor(Math.random() * SUITS.length)];
+        const ctx = { activeName: active.name, nextName: state.players[nextIdx].name, nextIdx, pA: state.players[idxA].name, pB: state.players[idxB].name, idxA, idxB, suitKey: suitObj.key, suitName: suitObj.name, smallestName: "" };
+        let rule;
+        if (config.testMode) { rule = CHAOS_RULES[state.testRuleIndex % CHAOS_RULES.length]; state.testRuleIndex++; }
+        else { if (!state.rulePool.length) state.rulePool = shuffle(CHAOS_RULES); rule = state.rulePool.pop(); }
+        applyChaosEffects(rule.index, ctx);
+        const splash = document.getElementById("splash-overlay"); splash.classList.add("show");
+        const openNow = () => { clearTimeout(splashTimeout); splash.classList.remove("show"); openRuleOverlay(rule.title, rule.text(ctx), rule.index, suitObj); triggerInProgress = false; };
+        splashTimeout = setTimeout(openNow, 1350); playSirenSafe(openNow);
+    }
+
+    function stepChaosCounter(onAfterClose = null) {
+        state.chaosCount++;
+        if (config.testMode || state.chaosCount >= state.nextChaosTarget) {
+            state.chaosCount = 0; state.nextChaosTarget = rollNextTarget(); updateChaosBadge();
+            triggerChaosRule(onAfterClose); return true;
+        }
+        updateChaosBadge(); return false;
+    }
+
+    function createDeck() {
+        const d = [];
+        for (let i = 0; i < 2; i++) for (const s of SUITS) for (const r of RANKS) d.push({ uid: nextUid++, suit: s.key, rank: r, joker: false, hiddenJoker: false });
+        for (let j = 0; j < 6; j++) d.push({ uid: nextUid++, suit: "J", rank: 0, joker: true, hiddenJoker: false });
+        return shuffle(d);
+    }
+    function rankLabel(v) { return v === 14 ? "A" : v === 11 ? "B" : v === 12 ? "D" : v === 13 ? "K" : String(v); }
+    function rankPointValue(v) { return v === 14 ? 11 : v >= 11 ? 10 : v; }
+    function cardBasePoints(c) { return c ? (c.joker ? 20 : rankPointValue(c.rank)) : 0; }
+    function getBackUrl() { if (!textureCache.has("BACK")) { const c = document.createElement("canvas"); c.width = 160; c.height = 230; const ctx = c.getContext("2d"); ctx.fillStyle = "#b91c1c"; ctx.fillRect(0,0,160,230); ctx.strokeStyle = "#d4af37"; ctx.lineWidth = 6; ctx.strokeRect(8,8,144,214); ctx.fillStyle = "#f7df7e"; ctx.font = "bold 46px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✦",80,115); textureCache.set("BACK", c.toDataURL()); } return textureCache.get("BACK"); }
+    function getCardUrl(card) {
+        if (card.hiddenJoker) return getBackUrl();
+        const k = card.joker ? "JOKER" : `${card.suit}_${card.rank}`;
+        if (!textureCache.has(k)) {
+            const c = document.createElement("canvas"); c.width = 160; c.height = 230; const ctx = c.getContext("2d");
+            ctx.fillStyle = "#fffdf8"; ctx.fillRect(0,0,160,230);
+            const s = card.joker ? { symbol: "🃏", color: "#a67c00" } : SUIT_MAP[card.suit];
+            const lbl = card.joker ? "J" : rankLabel(card.rank);
+            ctx.fillStyle = s.color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.font = "900 34px system-ui"; ctx.fillText(lbl, 30, 30);
+            if (!card.joker) { ctx.font = "900 28px serif"; ctx.fillText(s.symbol, 30, 62); }
+            ctx.font = "78px serif"; ctx.fillText(s.symbol, 84, 134);
+            textureCache.set(k, c.toDataURL());
+        }
+        return textureCache.get(k);
+    }
+
+    function evaluateSet(cards) {
+        if (!cards || cards.length < 3 || cards.length > 4) return null;
+        const normals = cards.filter(c => !c.joker), jokers = cards.filter(c => c.joker);
+        if (!normals.length) return null;
+        const r = normals[0].rank, seen = new Set();
+        for (const c of normals) { if (c.rank !== r || seen.has(c.suit)) return null; seen.add(c.suit); }
+        return { type: "set", points: rankPointValue(r) * cards.length, ordered: [...normals.sort((a,b) => SUIT_MAP[a.suit].order - SUIT_MAP[b.suit].order), ...jokers] };
+    }
+    function evaluateRun(cards) {
+        if (!cards || cards.length < 3) return null;
+        const normals = cards.filter(c => !c.joker), jokers = cards.filter(c => c.joker);
+        if (!normals.length) return null;
+        const suit = normals[0].suit; if (normals.some(c => c.suit !== suit)) return null;
+        const totalLen = cards.length;
+        const tryLayout = (aceOne) => {
+            const items = normals.map(c => ({ card: c, val: (aceOne && c.rank === 14) ? 1 : c.rank }));
+            const set = new Set(items.map(x => x.val)); if (set.size !== items.length) return null;
+            const vals = [...set].sort((a,b) => a - b), minV = vals[0], maxV = vals[vals.length - 1], maxA = aceOne ? 13 : 14;
+            if (maxV > maxA) return null;
+            for (let start = Math.min(maxA - totalLen + 1, minV); start >= Math.max(1, maxV - totalLen + 1); start--) {
+                if (start <= minV && start + totalLen - 1 >= maxV) {
+                    const byVal = new Map(items.map(x => [x.val, x.card])), jq = jokers.slice(), ordered = []; let pts = 0;
+                    for (let v = start; v < start + totalLen; v++) {
+                        pts += v === 1 ? 1 : v === 14 ? 11 : v >= 11 ? 10 : v;
+                        if (byVal.has(v)) ordered.push(byVal.get(v)); else { const j = jq.shift(); if (!j) return null; ordered.push(j); }
+                    }
+                    return { type: "run", points: pts, ordered };
+                }
+            }
+            return null;
+        };
+        return tryLayout(false) || (normals.some(c => c.rank === 14) ? tryLayout(true) : null);
+    }
+    function evaluateMeld(cards) { return evaluateRun(cards) || evaluateSet(cards); }
+    function findJokerSwap(meld, card) {
+        if (!meld || !card || card.joker) return null;
+        for (let i = 0; i < meld.cards.length; i++) {
+            if (!meld.cards[i].joker) continue;
+            const next = meld.cards.slice(); next[i] = card;
+            const ev = evaluateMeld(next); if (ev) return { jokerCard: meld.cards[i], nextCards: ev.ordered, eval: ev };
+        }
+        return null;
+    }
+    function ensureDrawPile() {
+        if (state.drawPile.length) return true;
+        if (state.discardPile.length <= 1) return false;
+        const top = state.discardPile.pop(); state.drawPile = shuffle(state.discardPile); state.discardPile = [top]; return true;
+    }
+    function sortHandBySuit(h) { h.sort((a,b) => a.joker !== b.joker ? (a.joker ? 1 : -1) : (SUIT_MAP[a.suit].order - SUIT_MAP[b.suit].order || a.rank - b.rank)); }
+    function sortHandByRank(h) { h.sort((a,b) => a.joker !== b.joker ? (a.joker ? 1 : -1) : (a.rank - b.rank || SUIT_MAP[a.suit].order - SUIT_MAP[b.suit].order)); }
+
+    function startGame() {
+        hideEndScreen(); normalizeRange(); clearRuleTimers(); clearTimeout(splashTimeout); clearTimeout(botTurnTimeout);
+        try { speechSynthesis.cancel(); } catch (_) {}
+        triggerInProgress = false; ruleOverlayOpen = false; pendingAfterRule = null; setDrawerOpen(false);
+        document.getElementById("rule-3d-overlay").classList.remove("show"); document.getElementById("splash-overlay").classList.remove("show"); document.getElementById("modal-overlay").classList.add("hidden");
+
+        state.drawPile = createDeck(); state.discardPile = []; state.melds = []; state.stagedMelds = [];
+        state.selectedUids.clear(); state.pendingJokerUid = null; state.lastDrawnUid = null;
+        state.direction = 1; state.reverseRoundsLeft = 0; state.skipNextPlayer = false; state.playAgainSamePlayer = false; state.activeChaosRule = null;
+        state.discardLocked = false; state.mustDrawDiscard = false; state.forbidAttachSuit = null; state.requiredMeldSuit = null; state.forbidJokers = false; state.forbidInitialMeld = false; state.allowHiddenJoker = false;
+        state.chaosCount = 0; state.nextChaosTarget = rollNextTarget(); state.rulePool = []; state.testRuleIndex = 0; updateChaosBadge();
+
+        const bots = ["Anna", "Ben", "Clara", "Dirk"];
+        state.players = [{ id: 0, name: "Du", isAI: false, hand: [], hasOpened: false, skipped: false }];
+        for (let i = 1; i <= config.botCount; i++) state.players.push({ id: i, name: bots[i - 1], isAI: true, hand: [], hasOpened: false, skipped: false });
+        for (let c = 0; c < 13; c++) for (const p of state.players) p.hand.push(state.drawPile.pop());
+        state.discardPile.push(state.drawPile.pop()); sortHandBySuit(state.players[0].hand);
+
+        state.currentPlayer = Math.floor(Math.random() * state.players.length);
+        const starter = state.players[state.currentPlayer];
+        if (starter.isAI) { state.phase = "ai"; setPhaseText(`${starter.name} beginnt...`); showToast(`Startspieler: ${starter.name}`); renderAll(); botTurnTimeout = setTimeout(() => runBotTurn(starter), 550); }
+        else { state.phase = "draw"; setPhaseText("Ziehe eine Karte", "highlight"); showToast("Du beginnst!"); renderAll(); }
+    }
+
+    function getSelectedCards() { return state.players[0].hand.filter(c => state.selectedUids.has(c.uid)); }
+    function stagedTotalPoints() { return state.stagedMelds.reduce((s, m) => s + m.points, 0); }
+
+    function playerDraw(fromDiscard) {
+        if (state.currentPlayer !== 0 || state.phase !== "draw" || ruleOverlayOpen) return;
+        if (fromDiscard && state.discardLocked) { showToast("Ablage gesperrt!"); return; }
+        if (!fromDiscard && state.mustDrawDiscard && state.discardPile.length) { showToast("Von Ablage ziehen!"); return; }
+        const card = fromDiscard ? state.discardPile.pop() : (ensureDrawPile() ? state.drawPile.pop() : null);
+        if (!card) return;
+        state.players[0].hand.push(card); state.lastDrawnUid = card.uid; playSfx("draw");
+        state.mustDrawDiscard = false; state.phase = "play"; state.selectedUids.clear(); state.pendingJokerUid = null;
+        setPhaseText("Auslegen / Anlegen → Abwerfen", "highlight"); renderAll();
+    }
+
+    function stageSelectedMeld() {
+        if (state.forbidInitialMeld) { showToast("Regel 12: Auslegen aktuell gesperrt!"); return; }
+        const sel = getSelectedCards();
+        if (state.forbidJokers && sel.some(c => c.joker)) { showToast("Keine Joker!"); return; }
+        const ev = evaluateMeld(sel); if (!ev) { showToast("Keine gültige Meldung."); return; }
+        if (state.requiredMeldSuit && !sel.some(c => c.suit === state.requiredMeldSuit)) { showToast(`Pflichtfarbe ${SUIT_MAP[state.requiredMeldSuit].name} nötig!`); return; }
+        const ids = new Set(sel.map(c => c.uid)); state.players[0].hand = state.players[0].hand.filter(c => !ids.has(c.uid)); state.selectedUids.clear();
+        state.stagedMelds.push({ id: state.nextMeldId++, ownerId: 0, type: ev.type, cards: ev.ordered.slice(), ordered: ev.ordered, points: ev.points });
+        playSfx("stage"); renderAll();
+    }
+
+    function undoStagedMelds() {
+        for (const m of state.stagedMelds) state.players[0].hand.push(...m.cards);
+        state.stagedMelds = []; state.selectedUids.clear(); state.pendingJokerUid = null;
+        setPhaseText("Auslegen / Anlegen → Abwerfen", "highlight"); renderAll();
+    }
+
+    function commitStagedMelds() {
+        if (state.forbidInitialMeld) { showToast("Regel 12: Auslegen aktuell gesperrt!"); return; }
+        const me = state.players[0], sel = getSelectedCards(), selEv = evaluateMeld(sel);
+        const toCommit = state.stagedMelds.slice(); let usedSel = false;
+        if (selEv) { toCommit.push({ id: state.nextMeldId++, ownerId: 0, type: selEv.type, cards: selEv.ordered.slice(), ordered: selEv.ordered, points: selEv.points }); usedSel = true; }
+        const total = toCommit.reduce((s, m) => s + m.points, 0);
+        if (!me.hasOpened && total < 40) { showToast(`Mind. 40 Punkte (${total}).`); return; }
+        if (usedSel) { const ids = new Set(sel.map(c => c.uid)); me.hand = me.hand.filter(c => !ids.has(c.uid)); state.selectedUids.clear(); }
+        state.melds.push(...toCommit); state.stagedMelds = []; me.hasOpened = true; playSfx("meld");
+        if (total >= 40) { triggerShake(); triggerFlash(false); }
+        if (state.pendingJokerUid !== null && toCommit.some(m => m.cards.some(c => c.uid === state.pendingJokerUid))) { state.pendingJokerUid = null; setPhaseText("Auslegen / Anlegen → Abwerfen", "highlight"); }
+        if (!me.hand.length) { endGameWinner(me); return; }
+        renderAll();
+    }
+
+    function tryAttachOrSwapMeld(meldId) {
+        const me = state.players[0], sel = getSelectedCards();
+        if (state.currentPlayer !== 0 || state.phase !== "play" || !me.hasOpened || sel.length !== 1) return;
+        const card = sel[0], meld = state.melds.find(m => m.id === meldId); if (!meld) return;
+        const swap = state.pendingJokerUid === null ? findJokerSwap(meld, card) : null;
+        if (swap) {
+            me.hand = me.hand.filter(c => c.uid !== card.uid); me.hand.push(swap.jokerCard);
+            meld.cards = swap.nextCards.slice(); meld.ordered = swap.nextCards; meld.points = swap.eval.points;
+            state.pendingJokerUid = swap.jokerCard.uid; state.selectedUids.clear(); state.selectedUids.add(swap.jokerCard.uid);
+            playSfx("joker"); triggerShake(); triggerFlash(false); setPhaseText("🃏 Joker getauscht – noch auslegen!", "warn"); renderAll(); return;
+        }
+        if (state.forbidAttachSuit && !card.joker && card.suit === state.forbidAttachSuit) { showToast("Farbe gesperrt!"); return; }
+        const ev = evaluateMeld([...meld.cards, card]);
+        if (ev) {
+            me.hand = me.hand.filter(c => c.uid !== card.uid); state.selectedUids.clear();
+            meld.cards = ev.ordered.slice(); meld.ordered = ev.ordered; meld.points = ev.points; playSfx("meld");
+            if (card.uid === state.pendingJokerUid) { state.pendingJokerUid = null; setPhaseText("Auslegen / Anlegen → Abwerfen", "highlight"); }
+            if (!me.hand.length) { endGameWinner(me); return; }
+            renderAll();
+        }
+    }
+
+    function playerDiscard() {
+        const me = state.players[0];
+        if (state.pendingJokerUid !== null || state.selectedUids.size !== 1) return;
+        const idx = me.hand.findIndex(c => c.uid === [...state.selectedUids][0]); if (idx === -1) return;
+        state.discardPile.push(me.hand.splice(idx, 1)[0]); state.selectedUids.clear(); state.lastDrawnUid = null; playSfx("discard");
+        if (!me.hand.length) { endGameWinner(me); return; }
+        advanceTurn();
+    }
+
+    function findBotMelds(hand) {
+        const melds = [], used = new Set(), jokers = hand.filter(c => c.joker), bySuit = new Map();
+        for (const c of hand) if (!c.joker) { if (!bySuit.has(c.suit)) bySuit.set(c.suit, []); bySuit.get(c.suit).push(c); }
+        for (const cards of bySuit.values()) {
+            const sorted = cards.slice().sort((a, b) => a.rank - b.rank);
+            for (let i = 0; i < sorted.length; i++) {
+                if (used.has(sorted[i].uid)) continue;
+                const group = [sorted[i]]; let jokerBudget = Math.min(1, jokers.filter(j => !used.has(j.uid)).length);
+                for (let j = i + 1; j < sorted.length; j++) {
+                    if (used.has(sorted[j].uid)) continue;
+                    const diff = sorted[j].rank - sorted[j - 1].rank;
+                    if (diff === 1) group.push(sorted[j]);
+                    else if (diff === 2 && jokerBudget > 0) { const jCard = jokers.find(jk => !used.has(jk.uid) && !group.some(g => g.uid === jk.uid)); if (jCard) { group.push(jCard, sorted[j]); jokerBudget--; } }
+                    else if (diff === 0) continue; else break;
+                }
+                if (group.length >= 3 && group.every(c => !used.has(c.uid))) { const ev = evaluateRun(group); if (ev) { melds.push({ type: "run", cards: ev.ordered.slice(), ordered: ev.ordered, points: ev.points }); group.forEach(c => used.add(c.uid)); } }
+            }
+        }
+        const byRank = new Map();
+        for (const c of hand) if (!c.joker && !used.has(c.uid)) { if (!byRank.has(c.rank)) byRank.set(c.rank, []); byRank.get(c.rank).push(c); }
+        for (const r of [...byRank.keys()].sort((a, b) => b - a)) {
+            const u = [], seen = new Set();
+            for (const c of byRank.get(r)) if (!seen.has(c.suit) && !used.has(c.uid)) { seen.add(c.suit); u.push(c); }
+            if (u.length === 2) { const jCard = jokers.find(jk => !used.has(jk.uid)); if (jCard) u.push(jCard); }
+            if (u.length >= 3) { const ev = evaluateSet(u.slice(0, 4)); if (ev) { melds.push({ type: "set", cards: ev.ordered.slice(), ordered: ev.ordered, points: ev.points }); u.slice(0, 4).forEach(c => used.add(c.uid)); } }
+        }
+        return melds;
+    }
+
+    function runBotTurn(bot) {
+        if (state.phase === "over" || ruleOverlayOpen || !ensureDrawPile()) return;
+        bot.hand.push(state.mustDrawDiscard && state.discardPile.length && !state.discardLocked ? state.discardPile.pop() : state.drawPile.pop());
+        state.mustDrawDiscard = false;
+        if (state.allowHiddenJoker && bot.hand.length > 1) {
+            const idx = bot.hand.findIndex(c => !c.joker);
+            if (idx !== -1) { bot.hand[idx].joker = true; bot.hand[idx].hiddenJoker = true; state.allowHiddenJoker = false; showToast(`${bot.name} nutzt eine Karte verdeckt als Joker!`); }
+        }
+        const cands = state.forbidInitialMeld ? [] : findBotMelds(bot.hand), pts = cands.reduce((s, m) => s + m.points, 0);
+        if (cands.length && (bot.hasOpened || pts >= 40)) {
+            const ids = new Set(cands.flatMap(m => m.cards.map(c => c.uid))); bot.hand = bot.hand.filter(c => !ids.has(c.uid));
+            for (const m of cands) state.melds.push({ id: state.nextMeldId++, ownerId: bot.id, ...m });
+            bot.hasOpened = true; playSfx("meld"); showToast(`${bot.name} legt ${pts} Pkt aus!`);
+        }
+        if (bot.hasOpened && state.melds.length && bot.hand.length > 1) {
+            let changed = true, attachedCount = 0;
+            while (changed && bot.hand.length > 1) {
+                changed = false;
+                for (let i = 0; i < bot.hand.length && bot.hand.length > 1; i++) {
+                    const card = bot.hand[i];
+                    if (state.forbidAttachSuit && !card.joker && card.suit === state.forbidAttachSuit) continue;
+                    let swapped = false;
+                    for (const meld of state.melds) {
+                        const swap = findJokerSwap(meld, card);
+                        if (swap) { bot.hand.splice(i, 1, swap.jokerCard); meld.cards = swap.nextCards.slice(); meld.ordered = swap.nextCards; meld.points = swap.eval.points; playSfx("joker"); showToast(`${bot.name} tauscht einen Joker!`); changed = true; swapped = true; break; }
+                    }
+                    if (swapped) break;
+                    for (const meld of state.melds) {
+                        const ev = evaluateMeld([...meld.cards, card]);
+                        if (ev) { bot.hand.splice(i, 1); meld.cards = ev.ordered.slice(); meld.ordered = ev.ordered; meld.points = ev.points; attachedCount++; changed = true; break; }
+                    }
+                    if (changed) break;
+                }
+            }
+            if (attachedCount > 0) showToast(`${bot.name} legt ${attachedCount} Karte(n) an!`);
+        }
+        if (bot.hand.length) { bot.hand.sort((a, b) => cardBasePoints(b) - cardBasePoints(a)); state.discardPile.push(bot.hand.shift()); }
+        renderAll();
+        if (!bot.hand.length) { endGameWinner(bot); return; }
+        botTurnTimeout = setTimeout(advanceTurn, 420);
+    }
+
+    function continueTurnAfterChaos() {
+        const p = state.players[state.currentPlayer];
+        if (p.isAI) { state.phase = "ai"; setPhaseText(`${p.name} ist dran...`); renderAll(); botTurnTimeout = setTimeout(() => runBotTurn(p), 480); }
+        else { state.phase = "draw"; setPhaseText("Ziehe eine Karte", "highlight"); renderAll(); }
+    }
+
+    function advanceTurn() {
+        const n = state.players.length; state.forbidInitialMeld = false;
+        if (state.playAgainSamePlayer) { state.playAgainSamePlayer = false; if (stepChaosCounter(continueTurnAfterChaos)) return; continueTurnAfterChaos(); return; }
+        if (state.reverseRoundsLeft > 0 && --state.reverseRoundsLeft === 0) state.direction = 1;
+        let step = state.direction; if (state.skipNextPlayer) { state.skipNextPlayer = false; step *= 2; }
+        state.players.forEach(p => p.skipped = false); state.currentPlayer = (state.currentPlayer + step + n) % n;
+        if (stepChaosCounter(continueTurnAfterChaos)) return; continueTurnAfterChaos();
+    }
+
+    function endGameWinner(w) { state.phase = "over"; clearTimeout(botTurnTimeout); showEndScreen(w); }
+
+    function openSetupModal() {
+        setDrawerOpen(false); const box = document.getElementById("modal-content");
+        box.innerHTML = `
+            <h2>Spieler & Buzzer-Auswahl</h2>
+            <div class="slider-box">
+                <div class="slider-row"><label>Gegner (1–4): <span id="v-b">${config.botCount}</span></label><input id="i-b" type="range" min="1" max="4" value="${config.botCount}"></div>
+                <div class="slider-row"><label>Buzzer Min (1–16): <span id="v-min">${config.minChaos}</span></label><input id="i-min" type="range" min="1" max="16" value="${config.minChaos}"></div>
+                <div class="slider-row"><label>Buzzer Max (1–16): <span id="v-max">${config.maxChaos}</span></label><input id="i-max" type="range" min="1" max="16" value="${config.maxChaos}"></div>
+                <label style="display:flex;gap:8px;align-items:center;"><input id="i-t" type="checkbox" ${config.testMode ? "checked" : ""}>Testmodus (Regeln nacheinander)</label>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center;">
+                <button id="i-back">← Regeln</button>
+                <button id="i-go" class="btn-gold">Spiel starten</button>
+            </div>`;
+        const ib = document.getElementById("i-b"), imin = document.getElementById("i-min"), imax = document.getElementById("i-max");
+        ib.oninput = () => document.getElementById("v-b").textContent = ib.value;
+        imin.oninput = () => { if (+imin.value > +imax.value) imax.value = imin.value; document.getElementById("v-min").textContent = imin.value; document.getElementById("v-max").textContent = imax.value; };
+        imax.oninput = () => { if (+imax.value < +imin.value) imin.value = imax.value; document.getElementById("v-min").textContent = imin.value; document.getElementById("v-max").textContent = imax.value; };
+        document.getElementById("i-back").onclick = showRulesScreen;
+        document.getElementById("i-go").onclick = () => { config.botCount = +ib.value; config.minChaos = +imin.value; config.maxChaos = +imax.value; config.testMode = document.getElementById("i-t").checked; startGame(); };
+        document.getElementById("modal-overlay").classList.remove("hidden");
+    }
+
+    function makeCardNode(card, back = false) {
+        const el = document.createElement("div");
+        el.className = "card-view" + (!back && card.joker ? " joker-slot" : "") + (!back && card.hiddenJoker ? " hidden-joker-badge" : "");
+        const img = document.createElement("img"); img.src = back ? getBackUrl() : getCardUrl(card); el.appendChild(img); return el;
+    }
+
+    let syncTableStacksFn = null;
+
+    function renderAll() {
+        const row = document.getElementById("opponents-row"); row.innerHTML = "";
+        for (let i = 1; i < state.players.length; i++) {
+            const p = state.players[i], b = document.createElement("div");
+            b.className = "opponent-box" + (state.currentPlayer === i ? " active" : "") + (p.skipped ? " skipped" : "");
+            b.innerHTML = `<div class="opponent-header"><span>${p.name}</span><span class="badge-mini">${p.hand.length}</span>${p.hasOpened ? `<span class="badge-mini opened">Offen</span>` : ""}</div>`;
+            const backs = document.createElement("div"); backs.className = "opponent-backs";
+            for (let k = 0; k < Math.min(p.hand.length, 7); k++) { const m = document.createElement("div"); m.className = "mini-back"; backs.appendChild(m); }
+            b.appendChild(backs); row.appendChild(b);
+        }
+        const drawEl = document.getElementById("draw-pile"), discEl = document.getElementById("discard-pile"), canDraw = state.currentPlayer === 0 && state.phase === "draw";
+        drawEl.innerHTML = ""; drawEl.className = "pile-box" + (canDraw ? " can-interact" : "");
+        if (state.drawPile.length) { const n = makeCardNode(state.drawPile[state.drawPile.length - 1], true); n.style.position = "absolute"; n.style.inset = "0"; drawEl.appendChild(n); }
+        drawEl.insertAdjacentHTML("beforeend", `<div class="pile-count">${state.drawPile.length}</div>`);
+        discEl.innerHTML = ""; discEl.className = "pile-box" + (state.discardLocked ? " locked" : (canDraw && state.discardPile.length ? " can-interact" : ""));
+        if (state.discardPile.length) { const n = makeCardNode(state.discardPile[state.discardPile.length - 1], false); n.style.position = "absolute"; n.style.inset = "0"; discEl.appendChild(n); }
+        discEl.insertAdjacentHTML("beforeend", `<div class="pile-count">${state.discardPile.length}</div>`);
+
+        const banner = document.getElementById("chaos-banner"); banner.className = state.activeChaosRule ? "active" : "";
+        banner.textContent = state.activeChaosRule ? `⚡ Aktiv: Chaos-Regel #${state.activeChaosRule}` : "";
+
+        const stBar = document.getElementById("staged-bar"), stList = document.getElementById("staged-melds-list");
+        stBar.classList.toggle("visible", state.stagedMelds.length > 0);
+        document.getElementById("staged-summary").textContent = `Vorgemerkt: ${stagedTotalPoints()} Pkt`;
+        stList.innerHTML = "";
+        for (const m of state.stagedMelds) { const g = document.createElement("div"); g.className = "meld-group staged"; for (const c of m.ordered) g.appendChild(makeCardNode(c)); stList.appendChild(g); }
+
+        const area = document.getElementById("melds-area"); area.innerHTML = "";
+        for (const m of state.melds) {
+            const g = document.createElement("div"); g.className = "meld-group";
+            g.innerHTML = `<div class="meld-meta">${m.type === "set" ? "Satz" : "Folge"} · ${m.points} Pkt</div>`;
+            for (const c of m.ordered) g.appendChild(makeCardNode(c));
+            g.onclick = () => tryAttachOrSwapMeld(m.id); area.appendChild(g);
+        }
+
+        const handEl = document.getElementById("player-hand"), handCards = state.players[0].hand;
+        handEl.innerHTML = "";
+        const rows = [];
+        if (handCards.length <= 7) {
+            rows.push(handCards);
+        } else {
+            const splitIndex = Math.ceil(handCards.length / 2);
+            rows.push(handCards.slice(0, splitIndex));
+            rows.push(handCards.slice(splitIndex));
+        }
+
+        for (const rowCards of rows) {
+            const rowEl = document.createElement("div");
+            rowEl.className = "hand-row";
+            for (const c of rowCards) {
+                const el = makeCardNode(c);
+                if (c.uid === state.lastDrawnUid) el.classList.add("just-drawn");
+                if (state.selectedUids.has(c.uid)) el.classList.add("selected");
+                if (state.pendingJokerUid === c.uid) el.classList.add("pending-joker");
+                el.onclick = () => {
+                    if (state.lastDrawnUid === c.uid) state.lastDrawnUid = null;
+                    state.selectedUids.has(c.uid) ? state.selectedUids.delete(c.uid) : state.selectedUids.add(c.uid);
+                    renderAll();
+                };
+                rowEl.appendChild(el);
+            }
+            handEl.appendChild(rowEl);
+        }
+
+        const me = state.players[0], isPlay = state.currentPlayer === 0 && state.phase === "play", sel = getSelectedCards(), ev = evaluateMeld(sel);
+        const total = stagedTotalPoints() + (ev ? ev.points : 0);
+        document.getElementById("chip-selection").innerHTML = `Auswahl: <strong>${ev ? ev.points : sel.reduce((s,c) => s + cardBasePoints(c), 0)} Pkt</strong>`;
+        document.getElementById("chip-staged").innerHTML = me.hasOpened ? "Offen" : `Vorgemerkt: <strong>${total}/40</strong>`;
+        document.getElementById("btn-stage").disabled = !(isPlay && ev && !state.forbidInitialMeld);
+        document.getElementById("btn-commit").disabled = !(isPlay && !state.forbidInitialMeld && (state.stagedMelds.length || ev) && (me.hasOpened || total >= 40));
+        document.getElementById("btn-undo").disabled = !(isPlay && state.stagedMelds.length);
+        document.getElementById("btn-discard").disabled = !(isPlay && sel.length === 1 && !state.stagedMelds.length && state.pendingJokerUid === null);
+        document.getElementById("btn-joker-rule").disabled = !(isPlay && state.allowHiddenJoker && sel.length === 1 && !sel[0].hiddenJoker);
+
+        syncTableStacksFn?.();
+    }
+
+    document.getElementById("draw-pile").onclick = () => playerDraw(false);
+    document.getElementById("discard-pile").onclick = () => playerDraw(true);
+    document.getElementById("btn-stage").onclick = stageSelectedMeld;
+    document.getElementById("btn-commit").onclick = commitStagedMelds;
+    document.getElementById("btn-undo").onclick = undoStagedMelds;
+    document.getElementById("btn-undo-staged").onclick = undoStagedMelds;
+    document.getElementById("btn-discard").onclick = playerDiscard;
+    document.getElementById("btn-joker-rule").onclick = () => {
+        const s = getSelectedCards();
+        if (s.length === 1) { s[0].joker = true; s[0].hiddenJoker = true; state.allowHiddenJoker = false; playSfx("joker"); triggerFlash(false); showToast("Karte verdeckt als Joker aktiviert!"); renderAll(); }
+    };
+    document.getElementById("btn-buzzer").onclick = () => { setDrawerOpen(false); stepChaosCounter(); };
+    document.getElementById("btn-setup").onclick = openSetupModal;
+    document.getElementById("btn-new").onclick = startGame;
+    document.getElementById("btn-voice").onclick = (e) => { voiceEnabled = !voiceEnabled; if (!voiceEnabled) speechSynthesis.cancel(); e.currentTarget.textContent = voiceEnabled ? "🗣 Stimme" : "🤐 Stimme"; };
+    document.getElementById("btn-mute").onclick = (e) => { muted = !muted; e.currentTarget.textContent = muted ? "🔇 Ton" : "🔊 Ton"; };
+    document.getElementById("btn-sort-suit").onclick = () => { sortHandBySuit(state.players[0].hand); renderAll(); };
+    document.getElementById("btn-sort-rank").onclick = () => { sortHandByRank(state.players[0].hand); renderAll(); };
+
+    let tableFitFn = null;
+    window.addEventListener("resize", () => {
+        adjustIntroCam(); introRenderer.setSize(innerWidth, innerHeight);
+        adjustRuleCamera(); ruleRenderer.setSize(innerWidth, innerHeight);
+        endCamera.aspect = Math.max(0.4, innerWidth / Math.max(1, innerHeight)); endCamera.updateProjectionMatrix(); endRenderer.setSize(innerWidth, innerHeight);
+        if (ruleOverlayOpen) buildRule3D(ruleAnimId, currentChosenRommeSuit);
+        tableFitFn?.();
+        if (state.players.length) renderAll();
+    });
+
+    if (window.THREE) {
+        const canvas = document.getElementById("bg-canvas"), scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x040f0c); scene.fog = new THREE.FogExp2(0x040f0c, 0.011);
+        const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400);
+        const ren = new THREE.WebGLRenderer({ canvas, antialias: true });
+        configureRendererPBR(ren); scene.environment = createEnvTexture(ren);
+
+        scene.add(new THREE.AmbientLight(0xfff6e5, 0.38));
+        const keyLight = new THREE.DirectionalLight(0xfff1d6, 0.92); keyLight.position.set(16, 34, 20); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
+        const rimLight = new THREE.PointLight(0xd4af37, 0.75, 55); rimLight.position.set(-18, 12, -16); scene.add(rimLight);
+
+        const feltTex = createFeltTexture(), woodTex = createWoodTexture(), tableGroup = new THREE.Group();
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(12.4, 12.8, 1.05, 64), new THREE.MeshPhysicalMaterial({ map: woodTex, roughness: 0.34, metalness: 0.08, clearcoat: 0.55 }));
+        rail.scale.set(1.3, 1, 0.84); rail.position.y = -0.58; rail.receiveShadow = true; tableGroup.add(rail);
+        const felt = new THREE.Mesh(new THREE.CylinderGeometry(11.55, 11.75, 0.55, 64), new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.92, metalness: 0.0 }));
+        felt.scale.set(1.28, 1, 0.82); felt.position.y = -0.22; felt.receiveShadow = true; tableGroup.add(felt);
+        const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(11.58, 0.17, 16, 80), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.22 }));
+        goldTrim.rotation.x = Math.PI / 2; goldTrim.scale.set(1.28, 0.82, 1); goldTrim.position.y = 0.06; tableGroup.add(goldTrim);
+
+        const drawStack3D = new THREE.Group(); drawStack3D.position.set(-2.3, 0.12, -1.2); tableGroup.add(drawStack3D);
+        const discardStack3D = new THREE.Group(); discardStack3D.position.set(2.3, 0.12, -1.2); tableGroup.add(discardStack3D);
+
+        const chipSpecs = [
+            { x: -7.8, z: 3.4, color: "#dc2626", lbl: "50", count: 4 },
+            { x: -6.5, z: 4.1, color: "#2563eb", lbl: "25", count: 3 },
+            { x: 7.4, z: 3.6, color: "#eab308", lbl: "100", count: 4 }
+        ];
+        const chipGeo = new THREE.CylinderGeometry(0.68, 0.7, 0.13, 28);
+        chipSpecs.forEach(sp => {
+            const mat = new THREE.MeshStandardMaterial({ map: createChipTexture(sp.color, sp.lbl), roughness: 0.35, metalness: 0.15 });
+            for (let i = 0; i < sp.count; i++) {
+                const chip = new THREE.Mesh(chipGeo, mat); chip.position.set(sp.x + (i % 2) * 0.04, 0.12 + i * 0.135, sp.z);
+                chip.castShadow = true; chip.receiveShadow = true; tableGroup.add(chip);
+            }
+        });
+
+        syncTableStacksFn = () => {
+            const rebuild = (grp, count, faceUp) => {
+                while (grp.children.length) grp.remove(grp.children[0]);
+                const layers = Math.min(10, Math.max(count ? 1 : 0, Math.ceil(count / 6)));
+                for (let i = 0; i < layers; i++) {
+                    const m = createRommeCardMesh(faceUp && i === layers - 1); m.scale.setScalar(2.05);
+                    m.rotation.set(-Math.PI / 2, 0, (i - layers * 0.5) * 0.04); m.position.set(0, i * 0.06, 0); grp.add(m);
+                }
+            };
+            rebuild(drawStack3D, state.drawPile.length, false); rebuild(discardStack3D, state.discardPile.length, true);
+        };
+        scene.add(tableGroup);
+
+        tableFitFn = function fitTableCamera() {
+            const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), aspect = w / h;
+            cam.aspect = aspect;
+            const vFov = THREE.MathUtils.degToRad(cam.fov), pitch = aspect < 1 ? 1.05 : 0.88;
+            const dist = Math.max((11.5 * 2.4) / (2 * Math.tan(vFov / 2)), (16.5 * 2.3) / (2 * Math.tan(vFov / 2) * aspect), 38);
+            cam.position.set(0, dist * Math.sin(pitch), dist * Math.cos(pitch)); cam.lookAt(0, -0.35, 0); cam.updateProjectionMatrix(); ren.setSize(w, h);
+        };
+        tableFitFn();
+        (function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
+    }
+
+    buildRulesGrid(); startGame(); showIntroScreen();
+})();
+</script>
+</body>
+</html>
