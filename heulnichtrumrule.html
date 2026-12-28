@@ -1,0 +1,1648 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Heul nicht rum!</title>
+  <!-- chiengwu watermark:  -->
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #000033;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      text-align: center;
+      width: 90%;
+      max-width: 600px;
+      max-height: 100dvh;
+      position: relative;
+      box-sizing: border-box;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-y: auto;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-size: clamp(0.9rem, 3vw, 1.1rem);
+      background-color: #00fff5;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #000;
+      margin-top: 15px;
+      -webkit-tap-highlight-color: transparent;
+      flex-shrink: 0;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-test {
+      background-color: #ffcc00;
+      color: #000;
+      margin-bottom: 15px;
+      box-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+    }
+
+    input[type="number"], input[type="text"] {
+      padding: 10px;
+      font-size: 1.2rem;
+      border-radius: 5px;
+      border: none;
+      margin: 10px;
+      text-align: center;
+    }
+
+    input[type="number"] {
+      width: 80px;
+    }
+
+    input[type="text"] {
+      width: 80%;
+      max-width: 300px;
+    }
+
+    .player-name-group {
+      margin-bottom: 8px;
+    }
+
+    .player-name-group label {
+      font-weight: bold;
+      margin-right: 8px;
+      color: #00fff5;
+    }
+
+    .slider-container {
+      background: #16213e;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 15px 0 20px 0;
+      text-align: left;
+      border: 1px solid #0f3460;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .slider-group {
+      margin-bottom: 15px;
+    }
+
+    .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #00fff5;
+    }
+
+    .slider-group input[type="range"] {
+      width: 100%;
+      height: 8px;
+      border-radius: 5px;
+      background: #0f3460;
+      outline: none;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    .slider-value {
+      float: right;
+      color: #fff;
+    }
+
+    .buzzer-base {
+      width: clamp(160px, 45vw, 240px);
+      height: clamp(160px, 45vw, 240px);
+      background: #222;
+      border-radius: 50%;
+      margin: 20px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 15px 25px rgba(0, 0, 0, 0.7);
+      border: 4px solid #111;
+      flex-shrink: 0;
+    }
+
+    .buzzer {
+      -webkit-tap-highlight-color: transparent;
+      width: clamp(130px, 37vw, 200px);
+      height: clamp(130px, 37vw, 200px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff8888 0%, #ff0000 40%, #a60000 75%, #5e0000 100%);
+      border: 4px solid #800000;
+      box-shadow: 
+        inset -10px -10px 20px rgba(0, 0, 0, 0.6),
+        0 18px 0 #5a0000,
+        0 25px 20px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: clamp(1.1rem, 4vw, 1.6rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      user-select: none;
+      transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .buzzer.pressed {
+      transform: translateY(14px);
+      box-shadow: 
+        inset -5px -5px 15px rgba(0, 0, 0, 0.6),
+        0 4px 0 #5a0000,
+        0 8px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    #splash-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 999;
+      transition: opacity 0.2s ease;
+    }
+
+    #splash-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .splash-box {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform: scale(0) rotate(-180deg);
+    }
+
+    #splash-overlay.show .splash-box {
+      animation: splashSpin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes splashSpin {
+      0% { transform: scale(0) rotate(-360deg); }
+      70% { transform: scale(1.3) rotate(15deg); }
+      100% { transform: scale(1.2) rotate(-5deg); }
+    }
+
+    .splash-bg {
+      position: absolute;
+      width: clamp(240px, 70vw, 340px);
+      height: clamp(150px, 45vw, 220px);
+      background: #22cc44;
+      clip-path: polygon(
+        50% 0%, 65% 15%, 85% 5%, 80% 30%, 100% 35%, 
+        85% 55%, 95% 75%, 70% 75%, 75% 100%, 55% 85%, 
+        40% 100%, 35% 80%, 10% 90%, 20% 65%, 0% 50%, 
+        15% 35%, 5% 15%, 30% 20%
+      );
+      filter: drop-shadow(0 0 10px #000);
+      z-index: 1;
+    }
+
+    .splash-text {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(2.2rem, 8vw, 3.8rem);
+      font-weight: 900;
+      font-style: italic;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      background: linear-gradient(180deg, #ffe600 0%, #ff6600 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 3px #000;
+      filter: drop-shadow(4px 4px 0px #000);
+      letter-spacing: 2px;
+    }
+
+    #smiley-3d-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 998;
+      transition: opacity 0.2s ease;
+    }
+
+    #smiley-3d-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    #threeCanvasContainer {
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    /* --- INTRO SCREEN STYLES (VOLLSTÄNDIG SKALIERT) chiengwu --- */
+    #intro-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      background: #000022;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 9999;
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top, 15px) 15px env(safe-area-inset-bottom, 20px) 15px;
+      transition: opacity 0.6s ease;
+    }
+
+    #introCanvasContainer {
+      width: 100%;
+      flex: 1;
+      max-height: 55dvh;
+      min-height: 180px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .intro-title {
+      font-size: clamp(1.8rem, 6vw, 2.6rem);
+      font-weight: 900;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      background: linear-gradient(180deg, #ffe600 0%, #ff3300 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 2px #000;
+      filter: drop-shadow(3px 3px 0px #000);
+      margin-top: 10px;
+      margin-bottom: 5px;
+      letter-spacing: 2px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .intro-btn {
+      padding: 12px 28px;
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      background-color: #22cc44;
+      border: 3px solid #116622;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 5px 0 #116622, 0 8px 15px rgba(0,0,0,0.5);
+      margin-bottom: 15px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .intro-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #116622, 0 3px 6px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NEUES INTRO-OVERLAY -->
+  <div id="intro-screen">
+    <div class="intro-title">HEUL NICHT RUM!</div>
+    <div id="introCanvasContainer"></div>
+    <button class="intro-btn" id="start-intro-btn">SPIEL STARTEN</button>
+  </div>
+
+  <div id="app"></div>
+
+  <div id="splash-overlay">
+    <div class="splash-box">
+      <div class="splash-bg"></div>
+      <div class="splash-text" id="splash-title">CHAOS!</div>
+    </div>
+  </div>
+
+  <div id="smiley-3d-overlay">
+    <div id="threeCanvasContainer"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // ZENTRALE SMILEY-FACTORY & DREIDIMENSIONALE GEOMETRIEN
+    // =========================================================================
+
+    const SMILEY_GEOS = {
+      head: new THREE.SphereGeometry(2, 32, 32),
+      eye: new THREE.SphereGeometry(1, 16, 16).scale(0.55, 0.8, 0.25),
+      pupil: new THREE.SphereGeometry(0.5, 16, 16).scale(0.5, 0.75, 0.2),
+      highlight: new THREE.SphereGeometry(0.12, 12, 12),
+      tear: new THREE.SphereGeometry(0.18, 12, 12).scale(1.4, 0.8, 0.8)
+    };
+
+    const SMILEY_MATS = {
+      whiteEye: new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 120 }),
+      pupil: new THREE.MeshPhongMaterial({ color: 0x050505, shininess: 200 }),
+      highlight: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      mouthInner: new THREE.MeshBasicMaterial({ color: 0x330000 }),
+      teeth: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      tear: new THREE.MeshPhongMaterial({ color: 0x00dfff, shininess: 200, transparent: true, opacity: 0.9 }),
+      outlineHappy: new THREE.MeshStandardMaterial({ color: 0x112211, roughness: 0.5 }),
+      outlineSad: new THREE.MeshStandardMaterial({ color: 0x221111, roughness: 0.5 })
+    };
+
+    const headMaterialCache = new Map();
+
+    function getHeadMaterial(colorHex) {
+      if (!headMaterialCache.has(colorHex)) {
+        headMaterialCache.set(colorHex, new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.1
+        }));
+      }
+      return headMaterialCache.get(colorHex);
+    }
+
+    function buildEyeTemplate(xPos) {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.add(new THREE.Mesh(SMILEY_GEOS.eye, SMILEY_MATS.whiteEye));
+
+      const pupil = new THREE.Mesh(SMILEY_GEOS.pupil, SMILEY_MATS.pupil);
+      pupil.position.set(0, 0, 0.18);
+      eyeGroup.add(pupil);
+
+      const highlight = new THREE.Mesh(SMILEY_GEOS.highlight, SMILEY_MATS.highlight);
+      highlight.position.set(0.12, 0.2, 0.28);
+      eyeGroup.add(highlight);
+
+      eyeGroup.position.set(xPos, 0.4, 1.7);
+      eyeGroup.rotation.y = xPos * 0.15;
+      eyeGroup.rotation.x = 0.05;
+      return eyeGroup;
+    }
+
+    const LEFT_EYE_TEMPLATE = buildEyeTemplate(-0.85);
+    const RIGHT_EYE_TEMPLATE = buildEyeTemplate(0.85);
+
+    const smileShape = new THREE.Shape();
+    smileShape.moveTo(-1.0, -0.2);
+    smileShape.quadraticCurveTo(0, -1.5, 1.0, -0.2);
+    smileShape.quadraticCurveTo(0, -0.5, -1.0, -0.2);
+
+    const teethShape = new THREE.Shape();
+    teethShape.moveTo(-0.85, -0.22);
+    teethShape.quadraticCurveTo(0, -0.7, 0.85, -0.22);
+    teethShape.quadraticCurveTo(0, -0.4, -0.85, -0.22);
+
+    const happyMouthGeo = new THREE.ShapeGeometry(smileShape);
+    const teethGeo = new THREE.ShapeGeometry(teethShape);
+
+    const smileOutlineCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.05, -0.15, 1.78),
+      new THREE.Vector3(-0.4, -1.5, 1.88),
+      new THREE.Vector3(0.4, -1.5, 1.88),
+      new THREE.Vector3(1.05, -0.15, 1.78)
+    );
+    const happyOutlineGeo = new THREE.TubeGeometry(smileOutlineCurve, 24, 0.08, 12, false);
+
+    const sadOutlineCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.0, -1.15, 1.72),
+      new THREE.Vector3(-0.4, -0.3, 1.88),
+      new THREE.Vector3(0.4, -0.9, 1.88),
+      new THREE.Vector3(1.0, -1.15, 1.72)
+    );
+    const sadOutlineGeo = new THREE.TubeGeometry(sadOutlineCurve, 24, 0.09, 12, false);
+
+    function create3DSmiley(colorHex, isSad = false) {
+      const smileyGroup = new THREE.Group();
+
+      const headMesh = new THREE.Mesh(SMILEY_GEOS.head, getHeadMaterial(colorHex));
+      headMesh.castShadow = true;
+      headMesh.receiveShadow = true;
+      smileyGroup.add(headMesh);
+
+      smileyGroup.add(LEFT_EYE_TEMPLATE.clone(), RIGHT_EYE_TEMPLATE.clone());
+
+      const happyGroup = new THREE.Group();
+      const happyMouthMesh = new THREE.Mesh(happyMouthGeo, SMILEY_MATS.mouthInner);
+      happyMouthMesh.position.set(0, -0.2, 1.82);
+
+      const teethMesh = new THREE.Mesh(teethGeo, SMILEY_MATS.teeth);
+      teethMesh.position.set(0, -0.18, 1.84);
+
+      const happyOutlineMesh = new THREE.Mesh(happyOutlineGeo, SMILEY_MATS.outlineHappy);
+      happyGroup.add(happyMouthMesh, teethMesh, happyOutlineMesh);
+
+      const sadGroup = new THREE.Group();
+      const sadOutlineMesh = new THREE.Mesh(sadOutlineGeo, SMILEY_MATS.outlineSad);
+      sadGroup.add(sadOutlineMesh);
+
+      const tears = [];
+      for (let i = 0; i < 8; i++) {
+        const tear = new THREE.Mesh(SMILEY_GEOS.tear, SMILEY_MATS.tear);
+        tear.userData = { side: i % 2 === 0 ? -1 : 1, offset: (i * 0.25) % 1 };
+        sadGroup.add(tear);
+        tears.push(tear);
+      }
+
+      smileyGroup.add(happyGroup, sadGroup);
+
+      happyGroup.visible = !isSad;
+      sadGroup.visible = isSad;
+
+      smileyGroup.userData = {
+        happyGroup,
+        sadGroup,
+        tears,
+        headMesh,
+        colorHex,
+        setSadState: (sad) => {
+          happyGroup.visible = !sad;
+          sadGroup.visible = sad;
+        },
+        setColor: (newColorHex) => {
+          headMesh.material = getHeadMaterial(newColorHex);
+          smileyGroup.userData.colorHex = newColorHex;
+        }
+      };
+
+      return smileyGroup;
+    }
+
+    // --- LUDO SPIELFELD CANVAS ---
+    function drawLudoBoardToCanvas(cvs) {
+      cvs.width = 1024; cvs.height = 1024;
+      const ctx = cvs.getContext('2d');
+      const size = cvs.width, padding = 30, boardSize = size - 2 * padding;
+      const COLORS = { red: '#ff0000', blue: '#0080ff', green: '#00b000', yellow: '#ffeb00', white: '#ffffff', black: '#000000' };
+
+      function drawCircle(x, y, radius, fillColor) {
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, 2 * Math.PI); ctx.fillStyle = fillColor; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = COLORS.black; ctx.stroke();
+      }
+
+      function drawDoubleArrow(x1, y1, x2, y2) {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = 2.5; ctx.strokeStyle = COLORS.black; ctx.stroke();
+        const headLen = 8, angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + headLen * Math.cos(angle + Math.PI / 6), y1 + headLen * Math.sin(angle + Math.PI / 6));
+        ctx.moveTo(x1, y1); ctx.lineTo(x1 + headLen * Math.cos(angle - Math.PI / 6), y1 + headLen * Math.sin(angle - Math.PI / 6)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.moveTo(x2, y2); ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6)); ctx.stroke();
+      }
+
+      const gridCount = 9, cellSize = boardSize / gridCount, radius = cellSize * 0.38;
+      function getCoord(col, row) { return { x: padding + col * cellSize + cellSize / 2, y: padding + row * cellSize + cellSize / 2 }; }
+
+      ctx.fillStyle = COLORS.white; ctx.fillRect(0, 0, size, size);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(15, 15, size - 30, size - 30, 25); else ctx.rect(15, 15, size - 30, size - 30);
+      ctx.lineWidth = 5; ctx.strokeStyle = COLORS.black; ctx.stroke();
+
+      const homeCorners = [{ colStart: 0, rowStart: 0, color: COLORS.red }, { colStart: 6, rowStart: 0, color: COLORS.blue }, { colStart: 0, rowStart: 6, color: COLORS.yellow }, { colStart: 6, rowStart: 6, color: COLORS.green }];
+      homeCorners.forEach(corner => {
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) drawCircle(getCoord(corner.colStart + c, corner.rowStart + r).x, getCoord(corner.colStart + c, corner.rowStart + r).y, radius, corner.color);
+      });
+
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+          if ((col < 3 && row < 3) || (col >= 6 && row < 3) || (col < 3 && row >= 6) || (col >= 6 && row >= 6)) continue;
+          if (col >= 3 && col < 6 && row >= 3 && row < 6) continue;
+          let fillColor = COLORS.white;
+          if (col === 0 && row === 3) fillColor = COLORS.red; if (col >= 1 && col <= 3 && row === 4) fillColor = COLORS.red;
+          if (col === 5 && row === 0) fillColor = COLORS.blue; if (col === 4 && row >= 1 && row <= 3) fillColor = COLORS.blue;
+          if (col === 8 && row === 5) fillColor = COLORS.green; if (col >= 5 && col <= 7 && row === 4) fillColor = COLORS.green;
+          if (col === 3 && row === 8) fillColor = COLORS.yellow; if (col === 4 && row >= 5 && row <= 7) fillColor = COLORS.yellow;
+          drawCircle(getCoord(col, row).x, getCoord(col, row).y, radius, fillColor);
+        }
+      }
+      drawDoubleArrow(getCoord(0, 2).x + 15, getCoord(0, 2).y, getCoord(1, 2).x - 15, getCoord(1, 2).y);
+      drawDoubleArrow(getCoord(6, 0).x, getCoord(6, 0).y + 15, getCoord(6, 1).x, getCoord(6, 1).y - 15);
+      drawDoubleArrow(getCoord(2, 7).x, getCoord(2, 7).y - 15, getCoord(2, 8).x, getCoord(2, 8).y + 15);
+      drawDoubleArrow(getCoord(7, 6).x - 15, getCoord(7, 6).y, getCoord(8, 6).x + 15, getCoord(8, 6).y);
+      return cvs;
+    }
+
+    const ludoCanvas = document.createElement('canvas'); drawLudoBoardToCanvas(ludoCanvas);
+
+    function createX2BoardMesh() {
+      const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 128;
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = '#f59e0b'; ctx.font = '900 100px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#000000'; ctx.shadowBlur = 12;
+      ctx.fillText('x2', 128, 64);
+      const tex = new THREE.CanvasTexture(cvs);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+      return new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.0), mat);
+    }
+
+    function createSignFourMesh() {
+      const cvs = document.createElement('canvas');
+      cvs.width = 256; cvs.height = 256;
+      const ctx = cvs.getContext('2d');
+      ctx.fillStyle = '#ffcc00'; ctx.fillRect(0, 0, 256, 256);
+      ctx.lineWidth = 16; ctx.strokeStyle = '#000000'; ctx.strokeRect(8, 8, 240, 240);
+      ctx.fillStyle = '#000000'; ctx.font = '900 130px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('4!', 128, 128);
+
+      const tex = new THREE.CanvasTexture(cvs);
+      const grp = new THREE.Group();
+
+      const signBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 1.2, 0.1),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 })
+      );
+      signBoard.position.y = 0.8;
+      signBoard.castShadow = true;
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 1.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0x444444, metalness: 0.8 })
+      );
+      pole.position.y = 0.2;
+      pole.castShadow = true;
+
+      grp.add(signBoard, pole);
+      return grp;
+    }
+
+    function createX3TextMesh() {
+      const cvs = document.createElement('canvas');
+      cvs.width = 256; cvs.height = 128;
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.fillStyle = '#00fff5'; ctx.font = '900 100px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#000000'; ctx.shadowBlur = 10;
+      ctx.fillText('x3', 128, 64);
+      const tex = new THREE.CanvasTexture(cvs);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+      return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), mat);
+    }
+
+    // =========================================================================
+    // SPIEL-ZUSTAND & VARIABLEN
+    // =========================================================================
+
+    let currentGameType = "madn"; 
+    let numPlayers = 2;
+    let playerNames = [];
+    let currentPlayerIndex = 0;
+
+    let minBuzzerClicks = 1;
+    let maxBuzzerClicks = 5;
+
+    let skipNextPlayer = false;
+    let playAgainSamePlayer = false;
+    let audioCtx = null;
+    let currentRuleIndex = 0;
+    let animStartTime = 0;
+    let speechDurationMs = 4000;
+
+    let buzzerClickCount = 0;
+    let totalBuzzerClicks = 0;
+    let nextChaosTarget = 1;
+
+    let isTestMode = false;
+    let testRuleSequence = [];
+    let testCurrentIndex = 0;
+
+    // Verlauf der aufgerufenen Regel-Indizes zur Beschränkung der Zufallsauswahl
+    let recentRuleHistory = [];
+
+    function getRandomChaosTarget() {
+      const min = Math.min(minBuzzerClicks, maxBuzzerClicks);
+      const max = Math.max(minBuzzerClicks, maxBuzzerClicks);
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getCurrentPlayerName() {
+      return playerNames[currentPlayerIndex] || `Spieler ${currentPlayerIndex + 1}`;
+    }
+
+    function getNextPlayerName() {
+      const nextIdx = (currentPlayerIndex + 1) % playerNames.length;
+      return playerNames[nextIdx] || `Spieler ${nextIdx + 1}`;
+    }
+
+    function getRandomPlayerName() {
+      const randomIdx = Math.floor(Math.random() * playerNames.length);
+      return playerNames[randomIdx] || `Spieler ${randomIdx + 1}`;
+    }
+
+    const container = document.getElementById('threeCanvasContainer');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    function adjustCameraViewport() {
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.position.z = aspect < 1 ? (9 / aspect) * 0.75 : 9;
+      camera.updateProjectionMatrix();
+    }
+    adjustCameraViewport();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); scene.add(ambientLight);
+    const mainLight = new THREE.DirectionalLight(0xffffff, 1.1); mainLight.position.set(5, 8, 6); mainLight.castShadow = true; scene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.4); fillLight.position.set(-5, 3, 2); scene.add(fillLight);
+
+    const main3DGroup = new THREE.Group(); scene.add(main3DGroup);
+
+    function getXSpan() {
+      const aspect = camera.aspect;
+      return aspect < 1 ? Math.max(1.4, aspect * 2.2) : 2.5;
+    }
+
+    const MAIN_FOUR_COLORS = [0xef4444, 0xeab308, 0x32cd32, 0x3b82f6]; 
+    function getRandomColor() { return MAIN_FOUR_COLORS[Math.floor(Math.random() * MAIN_FOUR_COLORS.length)]; }
+
+    function getUniqueFourColors() {
+      const arr = [...MAIN_FOUR_COLORS];
+      for (let i = arr.length - 1; i > 0; i--) { 
+        const j = Math.floor(Math.random() * (i + 1)); 
+        [arr[i], arr[j]] = [arr[j], arr[i]]; 
+      }
+      return arr;
+    }
+
+    const LUDO_HOME_COORDS_2D = {
+      0xef4444: { x: -2.1, y: 2.1 },
+      0x3b82f6: { x: 2.1, y: 2.1 },
+      0xeab308: { x: -2.1, y: -2.1 },
+      0x32cd32: { x: 2.1, y: -2.1 }
+    };
+
+    function createRedCross() {
+      const crossGroup = new THREE.Group(); 
+      const barGeo = new THREE.BoxGeometry(2.6, 0.4, 0.2);
+      const barMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.2, emissive: 0x880000, depthTest: false });
+      const bar1 = new THREE.Mesh(barGeo, barMat); bar1.rotation.z = Math.PI / 4; bar1.renderOrder = 999;
+      const bar2 = new THREE.Mesh(barGeo, barMat); bar2.rotation.z = -Math.PI / 4; bar2.renderOrder = 999;
+      crossGroup.add(bar1, bar2); 
+      return crossGroup;
+    }
+
+    function createWhiteDots(count = 3, colors = null, startX = -2.5, stepX = 2.5) {
+      const dotsGroup = new THREE.Group(); 
+      const dotGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.08, 24); 
+      const scaleFactor = Math.min(1.0, Math.abs(stepX) / 1.4);
+      dotGeo.scale(1.1 * scaleFactor, 1, 0.7 * scaleFactor);
+      
+      for (let i = 0; i < count; i++) {
+        const col = (colors && colors[i]) ? colors[i] : (Array.isArray(colors) ? colors[0] : (colors || 0xffffff));
+        const dotMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.2, emissive: 0x111111 });
+        const dot = new THREE.Mesh(dotGeo, dotMat); dot.position.set(startX + i * stepX, -2.2, 0); dot.receiveShadow = true; dotsGroup.add(dot);
+      }
+      return dotsGroup;
+    }
+
+    function createFullLudoBoard() {
+      const boardGroup = new THREE.Group(); const texture = new THREE.CanvasTexture(ludoCanvas); texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const baseGeo = new THREE.BoxGeometry(6.4, 6.4, 0.15);
+      const materials = [
+        new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.2 }), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.5 })
+      ];
+      const baseMesh = new THREE.Mesh(baseGeo, materials); baseMesh.position.z = -0.08; baseMesh.castShadow = true; baseMesh.receiveShadow = true; boardGroup.add(baseMesh);
+      const scaleVal = camera.aspect < 1 ? Math.min(1.0, camera.aspect * 1.2) : 1.1; boardGroup.scale.set(scaleVal, scaleVal, scaleVal);
+      return boardGroup;
+    }
+
+    function createDice() {
+      const diceGrp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.1, metalness: 0.05 }));
+      body.castShadow = true; diceGrp.add(body);
+      const pipGeo = new THREE.SphereGeometry(0.1, 16, 16); const pipMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 });
+      function addPip(x, y, z) { const pip = new THREE.Mesh(pipGeo, pipMat); pip.position.set(x, y, z); pip.scale.z = 0.4; diceGrp.add(pip); }
+      const offset = 0.32, faceOffset = 0.601;
+
+      addPip(0, 0, faceOffset);
+      addPip(-offset, offset, -faceOffset); addPip(-offset, 0, -faceOffset); addPip(-offset, -offset, -faceOffset);
+      addPip(offset, offset, -faceOffset); addPip(offset, 0, -faceOffset); addPip(offset, -offset, -faceOffset);
+      addPip(-offset, faceOffset, -offset); addPip(offset, faceOffset, offset);
+      addPip(-offset, -faceOffset, -offset); addPip(offset, -faceOffset, offset); addPip(0, -faceOffset, 0);
+      addPip(-offset, -faceOffset, offset); addPip(offset, -faceOffset, -offset);
+      addPip(faceOffset, offset, offset); addPip(faceOffset, 0, 0); addPip(faceOffset, -offset, -offset);
+      addPip(-faceOffset, offset, offset); addPip(-faceOffset, offset, -offset);
+      addPip(-faceOffset, -offset, offset); addPip(-faceOffset, -offset, -offset);
+
+      return diceGrp;
+    }
+
+    let smileyObj1 = null, smileyObj2 = null, dotsGroupObj = null, ludoBoardObj = null;
+    let multiSmileys = [], extraCrosses = [], extraProps = [];
+
+    function cleanup3DGroup() {
+      while(main3DGroup.children.length > 0) {
+        const obj = main3DGroup.children[0]; main3DGroup.remove(obj);
+        obj.traverse((child) => {
+          if (child.isMesh && child.material) {
+            if (Array.isArray(child.material)) child.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+            else { if (child.material.map) child.material.map.dispose(); child.material.dispose(); }
+          }
+        });
+      }
+      multiSmileys = []; extraCrosses = []; extraProps = [];
+      ludoBoardObj = null;
+      smileyObj1 = null; smileyObj2 = null;
+    }
+
+    function update3DScene() {
+      cleanup3DGroup();
+      const spanX = getXSpan();
+      const baseSmileyScale = camera.aspect < 1 ? 0.38 : 0.45;
+      const smallScale = camera.aspect < 1 ? 0.24 : 0.30;
+      const tinyScale = camera.aspect < 1 ? 0.18 : 0.24;
+
+      if (currentRuleIndex === 0) {
+        const col = getRandomColor(); dotsGroupObj = createWhiteDots(3, [col, col, col], -spanX, spanX); main3DGroup.add(dotsGroupObj);
+        smileyObj1 = create3DSmiley(col, true); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(spanX * 1.8, -1.3, 0.5); main3DGroup.add(smileyObj1);
+      } else if (currentRuleIndex === 1) {
+        const dualColors = getUniqueFourColors();
+        dotsGroupObj = createWhiteDots(3, [dualColors[0], 0xffffff, dualColors[1]], -spanX * 1.3, spanX * 1.3); main3DGroup.add(dotsGroupObj);
+        smileyObj1 = create3DSmiley(dualColors[0], false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-spanX * 1.3, -1.3, 0.7); main3DGroup.add(smileyObj1);
+        smileyObj2 = create3DSmiley(dualColors[1], false); smileyObj2.scale.setScalar(baseSmileyScale); smileyObj2.position.set(spanX * 1.3, -1.3, 0.3); main3DGroup.add(smileyObj2);
+      } else if (currentRuleIndex === 2) {
+        ludoBoardObj = createFullLudoBoard();
+        ludoBoardObj.rotation.x = 0;
+        main3DGroup.add(ludoBoardObj);
+
+        MAIN_FOUR_COLORS.forEach((col) => {
+          const s = create3DSmiley(col, true);
+          s.scale.setScalar(tinyScale);
+          s.position.set(0, 0, 0.5);
+          main3DGroup.add(s);
+          multiSmileys.push(s);
+        });
+      } else if (currentRuleIndex === 3) {
+        const dualColors = getUniqueFourColors();
+        dotsGroupObj = createWhiteDots(3, [dualColors[0], dualColors[1], 0xffffff], -spanX, spanX); main3DGroup.add(dotsGroupObj);
+        smileyObj1 = create3DSmiley(dualColors[0], false); smileyObj1.scale.setScalar(baseSmileyScale); smileyObj1.position.set(-spanX * 1.3, -1.3, 0.5); main3DGroup.add(smileyObj1);
+        smileyObj2 = create3DSmiley(dualColors[1], true); smileyObj2.scale.setScalar(baseSmileyScale); smileyObj2.position.set(0, -1.3, 0.5); main3DGroup.add(smileyObj2);
+        const cross = createRedCross(); cross.position.set(0, -1.3, 1.8); cross.scale.setScalar(0.5); main3DGroup.add(cross);
+      } else if (currentRuleIndex === 4) {
+        const targetColor = getRandomColor();
+        const startX = -spanX * 1.2;
+        const stepX = (spanX * 2.4) / 3;
+        dotsGroupObj = createWhiteDots(4, [targetColor, targetColor, targetColor, targetColor], startX, stepX); main3DGroup.add(dotsGroupObj);
+        for (let i = 0; i < 3; i++) {
+          const s = create3DSmiley(targetColor, true); 
+          s.scale.setScalar(smallScale); 
+          s.position.set(startX + i * stepX, -1.3, 0.5); 
+          main3DGroup.add(s); multiSmileys.push(s);
+          const cross = createRedCross(); cross.position.set(startX + i * stepX, -1.3, 1.8); 
+          cross.scale.setScalar(0.4 * Math.min(1.0, Math.abs(stepX)/1.4)); 
+          main3DGroup.add(cross); extraCrosses.push(cross);
+        }
+      } else if (currentRuleIndex === 5) {
+        const playerColor = getRandomColor(); 
+        const startX = -spanX * 1.3, stepX = (spanX * 2.6) / 4;
+        dotsGroupObj = createWhiteDots(5, [playerColor, playerColor, 0xffffff, 0xffffff, 0xffffff], startX, stepX); main3DGroup.add(dotsGroupObj);
+        for (let i = 0; i < 2; i++) { 
+          const s = create3DSmiley(playerColor, false); 
+          s.scale.setScalar(tinyScale); 
+          s.position.set(startX + i * stepX, -1.3, 0.5); main3DGroup.add(s); multiSmileys.push(s); 
+        }
+      } else if (currentRuleIndex === 6) {
+        const fourColors = getUniqueFourColors();
+        fourColors.forEach((col) => { 
+          const s = create3DSmiley(col, true); 
+          s.scale.setScalar(smallScale); 
+          s.position.set(spanX * 2.5, -1.3, 0.5); main3DGroup.add(s); multiSmileys.push(s); 
+        });
+      } else if (currentRuleIndex === 7) {
+        const dualColors = getUniqueFourColors(), startX = -spanX * 1.3, stepX = (spanX * 2.6) / 4;
+        dotsGroupObj = createWhiteDots(5, [dualColors[0], dualColors[1], 0xffffff, 0xffffff, 0xffffff], startX, stepX); main3DGroup.add(dotsGroupObj);
+        [dualColors[0], dualColors[1]].forEach((col, idx) => { 
+          const s = create3DSmiley(col, false); 
+          s.scale.setScalar(tinyScale); 
+          s.position.set(startX + idx * stepX, -1.3, 0.5); main3DGroup.add(s); multiSmileys.push(s); 
+        });
+      } else if (currentRuleIndex === 8) {
+        const col = getRandomColor(), startX = -spanX * 1.3, stepX = (spanX * 2.6) / 4;
+        dotsGroupObj = createWhiteDots(5, [0xffffff, col, 0xffffff, 0xffffff, 0xffffff], startX, stepX); main3DGroup.add(dotsGroupObj);
+        const posX = startX + stepX; 
+        smileyObj1 = create3DSmiley(col, true); smileyObj1.scale.setScalar(tinyScale); smileyObj1.position.set(posX, -1.3, 0.5); main3DGroup.add(smileyObj1);
+        const cross = createRedCross(); cross.position.set(posX, -1.3, 1.8); 
+        cross.scale.setScalar(0.4 * Math.min(1.0, Math.abs(stepX)/1.4)); 
+        main3DGroup.add(cross);
+      } else if (currentRuleIndex === 9) {
+        ludoBoardObj = createFullLudoBoard(); main3DGroup.add(ludoBoardObj);
+      } else if (currentRuleIndex === 10) {
+        ludoBoardObj = createFullLudoBoard();
+        ludoBoardObj.rotation.x = 0;
+        main3DGroup.add(ludoBoardObj);
+
+        const randomColor = getRandomColor();
+        smileyObj1 = create3DSmiley(randomColor, true);
+        smileyObj1.scale.setScalar(tinyScale);
+        smileyObj1.position.set(0, 0, 0.5);
+        main3DGroup.add(smileyObj1);
+      } else if (currentRuleIndex === 11) {
+        smileyObj1 = create3DSmiley(getRandomColor(), false);
+        smileyObj1.scale.setScalar(baseSmileyScale);
+        smileyObj1.position.set(0, -1.0, 1.0);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const x2Board = createX2BoardMesh();
+        x2Board.position.set(0, 0.8, 1.2);
+        x2Board.userData = { type: 'x2Board' };
+        main3DGroup.add(x2Board);
+        extraProps.push(x2Board);
+
+        const dice = createDice();
+        dice.position.set(1.2, 0.8, 1.2);
+        dice.scale.setScalar(0.7);
+        dice.userData = { type: 'spinningDice' };
+        main3DGroup.add(dice);
+        extraProps.push(dice);
+      } else if (currentRuleIndex === 12) {
+        const count = 5;
+        const startX = -spanX * 1.3;
+        const stepX = (spanX * 2.6) / (count - 1);
+        dotsGroupObj = createWhiteDots(count, 0xffffff, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        const smileyColor = getRandomColor();
+
+        const xPos1 = startX + 0 * stepX;
+        const xPos3 = startX + 2 * stepX;
+        const xPos5 = startX + 4 * stepX;
+
+        smileyObj1 = create3DSmiley(smileyColor, false);
+        smileyObj1.scale.setScalar(tinyScale);
+        smileyObj1.position.set(xPos1, -1.3, 0.5);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        smileyObj2 = create3DSmiley(smileyColor, false);
+        smileyObj2.scale.setScalar(tinyScale);
+        smileyObj2.position.set(xPos3, -1.3, 0.5);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+
+        smileyObj1.userData = { startX: xPos1, targetX: xPos3, delay: 1400, duration: 1000 };
+        smileyObj2.userData = { startX: xPos3, targetX: xPos5, delay: 200, duration: 1000 };
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+      } else if (currentRuleIndex === 13) {
+        const count = 5;
+        const startX = -spanX * 1.3;
+        const stepX = (spanX * 2.6) / (count - 1);
+        dotsGroupObj = createWhiteDots(count, 0xffffff, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        const posX1 = startX + 0 * stepX;
+        smileyObj1 = create3DSmiley(getRandomColor(), false);
+        smileyObj1.scale.setScalar(tinyScale);
+        smileyObj1.position.set(posX1, -1.3, 0.5);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        const posX3 = startX + 2 * stepX;
+        smileyObj2 = create3DSmiley(getRandomColor(), true);
+        smileyObj2.scale.setScalar(tinyScale);
+        smileyObj2.position.set(posX3, -1.3, 0.5);
+        smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+        smileyObj2.userData = { startX: posX3, stepX: stepX };
+
+        main3DGroup.add(smileyObj1, smileyObj2);
+      } else if (currentRuleIndex === 14) {
+        const count = 5;
+        const startX = -spanX * 1.3;
+        const stepX = (spanX * 2.6) / (count - 1);
+        dotsGroupObj = createWhiteDots(count, 0xffffff, startX, stepX);
+        main3DGroup.add(dotsGroupObj);
+
+        const posX2 = startX + 1 * stepX;
+        smileyObj1 = create3DSmiley(getRandomColor(), false);
+        smileyObj1.scale.setScalar(tinyScale);
+        smileyObj1.position.set(posX2, -1.3, 0.5);
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        main3DGroup.add(smileyObj1);
+
+        const dice = createDice();
+        dice.scale.setScalar(0.45);
+        dice.position.set(posX2, 0.1, 0.5);
+        dice.userData = { type: 'spinningDice' };
+        main3DGroup.add(dice);
+        extraProps.push(dice);
+
+        const x3Mesh = createX3TextMesh();
+        x3Mesh.position.set(posX2 + 0.6, 0.1, 0.5);
+        main3DGroup.add(x3Mesh);
+        extraProps.push(x3Mesh);
+
+        const posX4 = startX + 3 * stepX;
+        const signMesh = createSignFourMesh();
+        signMesh.position.set(posX4, -1.3, 0.5);
+        main3DGroup.add(signMesh);
+        extraProps.push(signMesh);
+      }
+    }
+
+    function animateTears(smiley, elapsed) {
+      if (smiley && smiley.userData && smiley.userData.tears) {
+        smiley.userData.tears.forEach((tear) => {
+          const side = tear.userData.side;
+          const progress = ((elapsed * 0.003) + tear.userData.offset) % 1;
+          const startX = side * 0.85, endX = side * 2.5;
+          const currentX = startX + (endX - startX) * progress;
+          const currentY = 0.3 + Math.sin(progress * Math.PI) * 0.6 - (progress * 0.8);
+          const currentZ = 1.7 + progress * 0.3;
+          tear.position.set(currentX, currentY, currentZ);
+          const scale = Math.sin(progress * Math.PI);
+          tear.scale.set(1.2 * scale, 0.7 * scale, 0.7 * scale);
+          tear.rotation.z = side * progress * -1.2;
+        });
+      }
+    }
+
+    function animateThreeJS() {
+      requestAnimationFrame(animateThreeJS);
+      const time = performance.now();
+      
+      if (animStartTime === 0) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      const elapsed = time - animStartTime;
+      const spanX = getXSpan();
+
+      if (smileyObj1) animateTears(smileyObj1, elapsed);
+      if (smileyObj2) animateTears(smileyObj2, elapsed);
+      multiSmileys.forEach(s => animateTears(s, elapsed));
+
+      if (currentRuleIndex === 9 && ludoBoardObj) {
+        const progress = Math.min(1, elapsed / 6500);
+        ludoBoardObj.rotation.z = -(progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2) * (Math.PI / 2);
+      } else if (currentRuleIndex === 10 && smileyObj1 && ludoBoardObj) {
+        const dur = 2200;
+        const p = Math.min(1, elapsed / dur);
+
+        const startX = 0, startY = 0;
+        const targetCoords = LUDO_HOME_COORDS_2D[smileyObj1.userData.colorHex] || LUDO_HOME_COORDS_2D[0xef4444];
+
+        const currentX = startX + p * (targetCoords.x - startX);
+        const currentY = startY + p * (targetCoords.y - startY);
+
+        if (p < 1) {
+          const currentZ = 0.5 + Math.sin(p * Math.PI) * 3.5;
+          smileyObj1.position.set(currentX, currentY, currentZ);
+        } else {
+          const hop = Math.abs(Math.sin((elapsed - dur) * 0.008)) * 0.4;
+          smileyObj1.position.set(targetCoords.x, targetCoords.y, 0.5 + hop);
+        }
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+      } else if (currentRuleIndex === 2 && multiSmileys.length === 4) {
+        const dur = 2000;
+        const p = Math.min(1, elapsed / dur);
+
+        multiSmileys.forEach((smiley) => {
+          const targetCoords = LUDO_HOME_COORDS_2D[smiley.userData.colorHex] || { x: 0, y: 0 };
+          if (p < 1) {
+            const currentX = p * targetCoords.x;
+            const currentY = p * targetCoords.y;
+            const currentZ = 0.5 + Math.sin(p * Math.PI) * 3.0;
+            smiley.position.set(currentX, currentY, currentZ);
+          } else {
+            const hop = Math.abs(Math.sin((elapsed - dur) * 0.008)) * 0.4;
+            smiley.position.set(targetCoords.x, targetCoords.y, 0.5 + hop);
+          }
+          smiley.lookAt(camera.position.x, smiley.position.y, camera.position.z);
+        });
+
+      } else if (currentRuleIndex === 3 && smileyObj1 && smileyObj2) {
+        const p = Math.min(1, elapsed / 1400);
+        smileyObj1.position.set(elapsed < 1400 ? -spanX * 1.3 + p * (spanX * 2.6) : spanX * 1.3, elapsed < 1400 ? -1.3 + Math.sin(p * Math.PI) * 2.2 : -1.3 + Math.abs(Math.sin((elapsed - 1400) * 0.006)) * 0.4, 0.5);
+        smileyObj2.position.y = -1.3 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+      } else if (currentRuleIndex === 4 && multiSmileys.length === 3) {
+        multiSmileys.forEach((s, idx) => { const hop = Math.abs(Math.sin(time * 0.005 + idx * 0.6)) * 0.25; s.position.y = -1.3 + hop; if (extraCrosses[idx]) extraCrosses[idx].position.y = -1.3 + hop; });
+      } else if ((currentRuleIndex === 5 || currentRuleIndex === 7) && multiSmileys.length === 2) {
+        const startX = -spanX * 1.3, stepX = (spanX * 2.6) / 4;
+        const targetX = [startX + 3 * stepX, startX + 4 * stepX];
+        const initX = [startX + 0 * stepX, startX + 1 * stepX];
+        multiSmileys.forEach((s, idx) => {
+          const localElapsed = Math.max(0, elapsed - idx * 450), p = Math.min(1, localElapsed / 1200);
+          s.position.set(localElapsed < 1200 ? initX[idx] + p * (targetX[idx] - initX[idx]) : targetX[idx], localElapsed < 1200 ? -1.3 + Math.sin(p * Math.PI) * 1.8 : -1.3 + Math.abs(Math.sin((localElapsed - 1200) * 0.006 + idx * 0.5)) * 0.4, 0.5);
+        });
+      } else if (currentRuleIndex === 8 && smileyObj1) {
+        smileyObj1.position.y = -1.3 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+      } else if (currentRuleIndex === 6) {
+        const targetZ = [0.8, 0.4, 0.6, 0.2];
+        multiSmileys.forEach((smiley, idx) => {
+          const localElapsed = Math.max(0, elapsed - idx * 600);
+          const p = Math.min(1, localElapsed / 6000);
+          const posX = (spanX * 2.0) - p * (spanX * 4.0);
+          const posY = -1.3 + Math.abs(Math.sin(p * 16 * Math.PI)) * 0.8;
+          smiley.position.set(posX, posY, targetZ[idx % 4]);
+        });
+      } else if (currentRuleIndex === 11 && smileyObj1) {
+        smileyObj1.position.y = -1.0 + Math.abs(Math.sin(time * 0.008)) * 0.45;
+        smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+
+        extraProps.forEach(p => {
+          if (p.userData.type === 'x2Board') {
+            p.position.y = smileyObj1.position.y + 1.8 + Math.sin(time * 0.005) * 0.1;
+            p.rotation.y = Math.sin(time * 0.004) * 0.15;
+          } else if (p.userData.type === 'spinningDice') {
+            p.rotation.x += 0.02;
+            p.rotation.y += 0.03;
+            p.position.y = smileyObj1.position.y + Math.sin(time * 0.006) * 0.2;
+          }
+        });
+      } else if (currentRuleIndex === 1 && smileyObj1 && smileyObj2) {
+        const p = Math.min(1, elapsed / 1400);
+        smileyObj1.position.set(
+          elapsed < 1400 ? -spanX * 1.3 + p * (spanX * 2.6) : spanX * 1.3, 
+          elapsed < 1400 ? -1.3 + Math.sin(p * Math.PI) * 2.5 : -1.3 + Math.abs(Math.sin((elapsed - 1400) * 0.005)) * 0.4, 
+          elapsed < 1400 ? 0.5 + Math.sin(p * Math.PI) * 0.5 : 0.5
+        );
+        smileyObj2.position.set(
+          elapsed < 1400 ? spanX * 1.3 + p * (-spanX * 2.6) : -spanX * 1.3, 
+          elapsed < 1400 ? -1.3 + Math.sin(p * Math.PI) * 1.0 : -1.3 + Math.abs(Math.sin((elapsed - 1400) * 0.005 + 0.5)) * 0.4, 
+          elapsed < 1400 ? 0.5 - Math.sin(p * Math.PI) * 0.3 : 0.5
+        );
+      } else if (currentRuleIndex === 0 && smileyObj1) {
+        let posX = -spanX;
+        if (elapsed < 800) posX = (spanX * 1.8) + (elapsed / 800) * (spanX - (spanX * 1.8));
+        else if (elapsed < 1600) posX = spanX + ((elapsed - 800) / 800) * (0 - spanX);
+        else if (elapsed < 2400) posX = 0 + ((elapsed - 1600) / 800) * (-spanX - 0);
+        smileyObj1.position.set(posX, -1.3 + (elapsed >= 2400 ? Math.abs(Math.sin((elapsed - 2400) * 0.005)) * 0.5 : 0), 0.5);
+      } else if (currentRuleIndex === 12) {
+        if (smileyObj2) {
+          const delay2 = smileyObj2.userData.delay;
+          const dur2 = smileyObj2.userData.duration;
+          if (elapsed < delay2) {
+            smileyObj2.position.x = smileyObj2.userData.startX;
+            smileyObj2.position.y = -1.3;
+          } else {
+            const p = Math.min(1, (elapsed - delay2) / dur2);
+            smileyObj2.position.x = smileyObj2.userData.startX + p * (smileyObj2.userData.targetX - smileyObj2.userData.startX);
+            smileyObj2.position.y = -1.3 + Math.sin(p * Math.PI) * 1.5;
+          }
+          smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+        }
+
+        if (smileyObj1) {
+          const delay1 = smileyObj1.userData.delay;
+          const dur1 = smileyObj1.userData.duration;
+          if (elapsed < delay1) {
+            smileyObj1.position.x = smileyObj1.userData.startX;
+            smileyObj1.position.y = -1.3;
+          } else {
+            const p = Math.min(1, (elapsed - delay1) / dur1);
+            smileyObj1.position.x = smileyObj1.userData.startX + p * (smileyObj1.userData.targetX - smileyObj1.userData.startX);
+            smileyObj1.position.y = -1.3 + Math.sin(p * Math.PI) * 1.5;
+          }
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        }
+      } else if (currentRuleIndex === 13) {
+        if (smileyObj1) {
+          smileyObj1.position.y = -1.3 + Math.abs(Math.sin(time * 0.005)) * 0.25;
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        }
+
+        if (smileyObj2) {
+          animateTears(smileyObj2, elapsed);
+          const startX = smileyObj2.userData.startX;
+          const stepX = smileyObj2.userData.stepX;
+
+          const durHop = 800;
+          if (elapsed < durHop) {
+            const p = elapsed / durHop;
+            smileyObj2.position.x = startX + p * stepX;
+            smileyObj2.position.y = -1.3 + Math.sin(p * Math.PI) * 1.2;
+            smileyObj2.position.z = 0.5;
+          } else if (elapsed < durHop * 2) {
+            const p = (elapsed - durHop) / durHop;
+            smileyObj2.position.x = (startX + stepX) + p * stepX;
+            smileyObj2.position.y = -1.3 + Math.sin(p * Math.PI) * 1.2;
+            smileyObj2.position.z = 0.5;
+          } else {
+            const p = Math.min(1, (elapsed - durHop * 2) / 1200);
+            const flyStartX = startX + 2 * stepX;
+            smileyObj2.position.x = flyStartX + p * 6.0;
+            smileyObj2.position.y = -1.3 + p * 8.0;
+            smileyObj2.position.z = 0.5 - p * 2.0;
+            smileyObj2.rotation.z = p * -Math.PI * 2;
+          }
+          smileyObj2.lookAt(camera.position.x, smileyObj2.position.y, camera.position.z);
+        }
+      } else if (currentRuleIndex === 14) {
+        if (smileyObj1) {
+          smileyObj1.position.y = -1.3 + Math.abs(Math.sin(time * 0.007)) * 0.4;
+          smileyObj1.lookAt(camera.position.x, smileyObj1.position.y, camera.position.z);
+        }
+
+        extraProps.forEach(p => {
+          if (p.userData && p.userData.type === 'spinningDice') {
+            p.rotation.x += 0.02;
+            p.rotation.y += 0.03;
+            if (smileyObj1) p.position.y = smileyObj1.position.y + 1.2;
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animateThreeJS);
+
+    // =========================================================================
+    // INTRO LOGIK (LUDO-SPIELFELD & 4 HÜPFENDE SMILEYS)
+    // =========================================================================
+    let introRenderer, introScene, introCamera, introSmileys = [], introBoardObj = null;
+
+    function initIntroScene() {
+      const introContainer = document.getElementById('introCanvasContainer');
+      introScene = new THREE.Scene();
+      
+      const introWidth = introContainer.clientWidth || window.innerWidth;
+      const introHeight = introContainer.clientHeight || (window.innerHeight * 0.4);
+      
+      introCamera = new THREE.PerspectiveCamera(45, introWidth / introHeight, 0.1, 1000);
+      introCamera.position.z = 9.5; 
+
+      introRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      introRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      introRenderer.setSize(introWidth, introHeight);
+      introContainer.appendChild(introRenderer.domElement);
+
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.8); introScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.0); dirLight.position.set(5, 8, 6); introScene.add(dirLight);
+
+      const texture = new THREE.CanvasTexture(ludoCanvas);
+      const baseGeo = new THREE.BoxGeometry(4.2, 4.2, 0.15);
+      const materials = [
+        new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.2 }), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.5 })
+      ];
+      introBoardObj = new THREE.Mesh(baseGeo, materials);
+      introBoardObj.position.z = -0.5;
+      introBoardObj.rotation.x = 0.3;
+      introScene.add(introBoardObj);
+
+      const introColors = [0xef4444, 0xeab308, 0x32cd32, 0x3b82f6];
+      const positions = [
+        { x: -1.4, y: 1.4 },
+        { x: -1.4, y: -1.4 },
+        { x: 1.4, y: -1.4 },
+        { x: 1.4, y: 1.4 }
+      ];
+
+      introColors.forEach((col, idx) => {
+        const smiley = create3DSmiley(col, false);
+        smiley.scale.setScalar(0.26);
+        smiley.position.set(positions[idx].x, positions[idx].y, 0.2);
+        smiley.userData = { basePos: positions[idx], phase: idx * (Math.PI / 2) };
+        introScene.add(smiley);
+        introSmileys.push(smiley);
+      });
+
+      animateIntro();
+    }
+
+    function animateIntro() {
+      if (document.getElementById('intro-screen').style.display === 'none') return;
+      requestAnimationFrame(animateIntro);
+
+      const time = performance.now() * 0.003;
+      if (introBoardObj) {
+        introBoardObj.rotation.z = time * 0.15;
+      }
+
+      introSmileys.forEach((smiley, idx) => {
+        const hop = Math.abs(Math.sin(time * 3 + smiley.userData.phase)) * 0.6;
+        smiley.position.z = 0.2 + hop;
+        smiley.rotation.y = Math.sin(time + idx) * 0.2;
+        smiley.lookAt(introCamera.position.x, introCamera.position.y, introCamera.position.z);
+      });
+
+      introRenderer.render(introScene, introCamera);
+    }
+
+    document.getElementById('start-intro-btn').onclick = function() {
+      const introScreen = document.getElementById('intro-screen');
+      introScreen.style.opacity = '0';
+      setTimeout(() => {
+        introScreen.style.display = 'none';
+        renderSetupScreen();
+      }, 600);
+    };
+
+    window.addEventListener('resize', () => {
+      adjustCameraViewport(); 
+      renderer.setSize(window.innerWidth, window.innerHeight); 
+      update3DScene();
+
+      if (introRenderer && introCamera) {
+        const introContainer = document.getElementById('introCanvasContainer');
+        if (introContainer) {
+          const w = introContainer.clientWidth || window.innerWidth;
+          const h = introContainer.clientHeight || (window.innerHeight * 0.4);
+          introCamera.aspect = w / h;
+          introCamera.updateProjectionMatrix();
+          introRenderer.setSize(w, h);
+        }
+      }
+    });
+
+    // --- AUDIO & SPRACHAUSGABE ---
+    function getAudioContext() {
+      if (!audioCtx) { const AudioContext = window.AudioContext || window.webkitAudioContext; audioCtx = new AudioContext(); }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSirenAlarm(callback) {
+      try {
+        const ctx = getAudioContext(), now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(950, now + 0.4);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.8); osc.frequency.linearRampToValueAtTime(950, now + 1.2);
+        gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+        gain.gain.setValueAtTime(0.3, now + 1.1); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 1.3);
+        setTimeout(callback, 1300);
+      } catch (e) { callback(); }
+    }
+
+    function speak(text, onCompleteCallback) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "de-DE"; 
+        utterance.rate = 1.1;
+        utterance.pitch = 1.1;
+
+        speechDurationMs = Math.max(3000, (text.length / 11) * 1000);
+
+        let hasEnded = false;
+        const safeComplete = () => {
+          if (!hasEnded) {
+            hasEnded = true;
+            if (onCompleteCallback) onCompleteCallback();
+          }
+        };
+
+        utterance.onend = safeComplete;
+        utterance.onerror = safeComplete;
+
+        const voices = window.speechSynthesis.getVoices();
+        let selectedVoice = voices.find(v => v.lang.startsWith("de") && v.name.includes("Google") && !v.name.toLowerCase().includes("male"));
+        if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith("de") && (v.name.includes("Katja") || v.name.includes("Marlene") || v.name.includes("Anna") || v.name.includes("Female")));
+        if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith("de"));
+        if (selectedVoice) utterance.voice = selectedVoice;
+
+        window.speechSynthesis.speak(utterance);
+        setTimeout(safeComplete, speechDurationMs + 1500);
+      } else {
+        if (onCompleteCallback) setTimeout(onCompleteCallback, 3000);
+      }
+    }
+
+    if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+    function clearApp() { document.getElementById("app").innerHTML = ""; }
+
+    function renderSetupScreen() {
+      clearApp();
+      currentGameType = "madn";
+      const app = document.getElementById("app");
+
+      const testBtn = document.createElement("button"); 
+      testBtn.className = "btn btn-test"; 
+      testBtn.innerText = "Test Modus starten";
+      testBtn.onclick = function() { startTestMode(); };
+
+      const title = document.createElement("h1"); 
+      title.style.fontSize = "clamp(1.4rem, 5vw, 2rem)";
+      title.innerText = "Heul nicht rum! - Einstellungen";
+      const sliderContainer = document.createElement("div"); sliderContainer.className = "slider-container";
+
+      const minGroup = document.createElement("div"); minGroup.className = "slider-group";
+      const minLabel = document.createElement("label"); minLabel.innerHTML = 'Minimale Buzzern-Anzahl: <span class="slider-value" id="min_val">' + minBuzzerClicks + '</span>';
+      const minSlider = document.createElement("input"); minSlider.type = "range"; minSlider.min = "1"; minSlider.max = "10"; minSlider.value = minBuzzerClicks; minSlider.id = "min_buzzer";
+      minGroup.appendChild(minLabel); minGroup.appendChild(minSlider);
+
+      const maxGroup = document.createElement("div"); maxGroup.className = "slider-group";
+      const maxLabel = document.createElement("label"); maxLabel.innerHTML = 'Maximale Buzzern-Anzahl: <span class="slider-value" id="max_val">' + maxBuzzerClicks + '</span>';
+      const maxSlider = document.createElement("input"); maxSlider.type = "range"; maxSlider.min = "1"; maxSlider.max = "10"; maxSlider.value = maxBuzzerClicks; maxSlider.id = "max_buzzer";
+      maxGroup.appendChild(maxLabel); maxGroup.appendChild(maxSlider);
+
+      minSlider.oninput = function() {
+        if (parseInt(this.value) > parseInt(maxSlider.value)) { maxSlider.value = this.value; document.getElementById("max_val").innerText = this.value; }
+        document.getElementById("min_val").innerText = this.value;
+      };
+      maxSlider.oninput = function() {
+        if (parseInt(this.value) < parseInt(minSlider.value)) { minSlider.value = this.value; document.getElementById("min_val").innerText = this.value; }
+        document.getElementById("max_val").innerText = this.value;
+      };
+
+      sliderContainer.appendChild(minGroup); sliderContainer.appendChild(maxGroup);
+
+      app.appendChild(testBtn); 
+      app.appendChild(title); 
+      app.appendChild(sliderContainer);
+
+      const label = document.createElement("p"); label.innerText = "Anzahl der Spieler eingeben (2-8):";
+      const input = document.createElement("input"); input.type = "number"; input.value = numPlayers; input.min = "2"; input.max = "8"; input.id = "player_count";
+
+      const btn = document.createElement("button"); btn.className = "btn"; btn.innerText = "Weiter (Enter)";
+
+      function submitPlayerCount() {
+        const val = parseInt(input.value);
+        if (val >= 2 && val <= 8) {
+          numPlayers = val;
+          minBuzzerClicks = parseInt(minSlider.value); 
+          maxBuzzerClicks = parseInt(maxSlider.value);
+          renderNameInputScreen();
+        }
+      }
+
+      btn.onclick = submitPlayerCount; 
+      input.onkeydown = (e) => { if (e.key === "Enter") submitPlayerCount(); };
+
+      app.appendChild(label); 
+      app.appendChild(input); 
+      app.appendChild(document.createElement("br")); 
+      app.appendChild(btn);
+      input.focus();
+    }
+
+    function renderNameInputScreen() {
+      clearApp();
+      const app = document.getElementById("app");
+
+      const title = document.createElement("h1"); 
+      title.style.fontSize = "clamp(1.4rem, 5vw, 2rem)";
+      title.innerText = "Spielernamen eingeben";
+
+      const formContainer = document.createElement("div");
+      formContainer.style.margin = "15px 0";
+      formContainer.style.width = "100%";
+
+      const nameInputs = [];
+
+      for (let i = 0; i < numPlayers; i++) {
+        const group = document.createElement("div");
+        group.className = "player-name-group";
+
+        const label = document.createElement("label");
+        label.innerText = `Spieler ${i + 1}:`;
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.value = playerNames[i] || `Spieler ${i + 1}`;
+        nameInput.placeholder = `Name Spieler ${i + 1}`;
+
+        group.appendChild(label);
+        group.appendChild(nameInput);
+        formContainer.appendChild(group);
+
+        nameInputs.push(nameInput);
+      }
+
+      const startBtn = document.createElement("button");
+      startBtn.className = "btn";
+      startBtn.innerText = "Spiel starten (Enter)";
+
+      function submitNames() {
+        playerNames = nameInputs.map((input, idx) => {
+          const trimmed = input.value.trim();
+          return trimmed !== "" ? trimmed : `Spieler ${idx + 1}`;
+        });
+
+        isTestMode = false;
+        currentPlayerIndex = Math.floor(Math.random() * playerNames.length);
+        skipNextPlayer = false; 
+        playAgainSamePlayer = false; 
+        totalBuzzerClicks = 0;
+        startGame();
+      }
+
+      startBtn.onclick = submitNames;
+      
+      formContainer.onkeydown = (e) => { 
+        if (e.key === "Enter") submitNames(); 
+      };
+
+      app.appendChild(title);
+      app.appendChild(formContainer);
+      app.appendChild(startBtn);
+
+      if (nameInputs.length > 0) nameInputs[0].focus();
+    }
+
+    function startTestMode() {
+      isTestMode = true;
+      testCurrentIndex = 0;
+      testRuleSequence = Array.from({length: 15}, (_, i) => i);
+      playerNames = ["Spieler 1", "Spieler 2", "Spieler 3", "Spieler 4"].slice(0, numPlayers);
+      currentPlayerIndex = 0;
+      startGame();
+    }
+
+    function triggerChaosSequence(ruleIndex, ruleText) {
+      const splashOverlay = document.getElementById("splash-overlay");
+      const smiley3dOverlay = document.getElementById("smiley-3d-overlay");
+
+      currentRuleIndex = ruleIndex;
+      if (ruleIndex === 8) skipNextPlayer = true;
+
+      adjustCameraViewport(); renderer.setSize(window.innerWidth, window.innerHeight); update3DScene();
+      
+      animStartTime = 0;
+
+      smiley3dOverlay.classList.add("show"); splashOverlay.classList.add("show");
+
+      playSirenAlarm(() => {
+        splashOverlay.classList.remove("show");
+        animStartTime = performance.now();
+
+        speak(ruleText, () => {
+          smiley3dOverlay.classList.remove("show");
+        });
+      });
+    }
+
+    function triggerChaosRule() {
+      const activeName = getCurrentPlayerName();
+      const nextName = getNextPlayerName();
+      const randomName = getRandomPlayerName();
+
+      const rules = [
+        `Achtung Chaos-Regel! ${activeName} geht die gewuerfelten Augen entgegen dem Uhrzeigersinn!`,
+        `Achtung Chaos-Regel! ${activeName} tauscht seine vorderste Figur mit dem linken Nachbarn!`,
+        "Achtung Chaos-Regel! Alle stellen ihre vorderste Figur auf das Startfeld!",
+        `Achtung Chaos-Regel! ${activeName} nutzt diese Runde eine Figur vom linken Mitspieler!`,
+        "Achtung Chaos-Regel! Keine Figur im Zielfeld darf bewegt werden!",
+        `Achtung Chaos-Regel! ${activeName} darf mit zwei Figuren die geworfene Augenzahl laufen!`,
+        "Achtung Chaos-Regel! Alle laufen mit einer beliebigen eigenen Figur die Augenzahl entgegen dem Uhrzeigersinn!",
+        "Achtung Chaos-Regel! Alle Spieler gehen mit ihrer hintersten Figur die geworfene Augenzahl vor!",
+        `Achtung Chaos-Regel! Der naechste Spieler, ${nextName}, setzt aus!`,
+        "Achtung Chaos-Regel! Das Feld wird um 90 Grad gedreht! Jeder nutzt ab jetzt die Farbe vom rechten Nachbarn.",
+        `Achtung Chaos-Regel! ${randomName} geht mit seiner hintersten Figur wieder aufs Startfeld!`,
+        `Achtung Chaos-Regel! ${activeName} darf nach dem ziehen noch einmal würfeln!`,
+        `Achtung Chaos-Regel! ${activeName} zieht mit all seinen Figuren je 2 Felder vor. Zug beendet!`,
+        `Achtung Chaos-Regel! ${activeName} stellt die vor ihm stehende Figur aufs Startfeld, egal welche Farbe sie hat! Danach macht er seinen Zug.`,
+        `Achtung Chaos-Regel! ${activeName} darf 3 mal würfeln. Er darf nur ziehen, wenn er eine 4 geworfen hat!`
+      ];
+
+      let nextRuleIndex;
+      if (isTestMode) {
+        nextRuleIndex = testRuleSequence[testCurrentIndex];
+        testCurrentIndex = (testCurrentIndex + 1) % testRuleSequence.length;
+      } else {
+        // Gültige Regel-Indizes ermitteln
+        // Bedingung 1: Nicht die gleiche Regel wie beim letzten Aufruf (letzte in recentRuleHistory)
+        // Bedingung 2: In den letzten 9 Aufrufen darf die Regel maximal einmal vorkommen (damit mit dem neuen Aufruf max. 2 in 10)
+        // Bedingung 3: Regel 2 darf in den ersten 10 Buzzern-Clicks nicht auftauchen
+        const validIndices = [];
+        for (let i = 0; i < rules.length; i++) {
+          if (i === 2 && totalBuzzerClicks < 10) continue;
+          
+          if (recentRuleHistory.length > 0 && recentRuleHistory[recentRuleHistory.length - 1] === i) {
+            continue;
+          }
+
+          const windowSlice = recentRuleHistory.slice(-9);
+          const countInWindow = windowSlice.filter(idx => idx === i).length;
+          if (countInWindow >= 2) {
+            continue;
+          }
+
+          validIndices.push(i);
+        }
+
+        if (validIndices.length > 0) {
+          nextRuleIndex = validIndices[Math.floor(Math.random() * validIndices.length)];
+        } else {
+          nextRuleIndex = Math.floor(Math.random() * rules.length);
+        }
+
+        recentRuleHistory.push(nextRuleIndex);
+        if (recentRuleHistory.length > 10) {
+          recentRuleHistory.shift();
+        }
+      }
+
+      const ruleText = rules[nextRuleIndex];
+      triggerChaosSequence(nextRuleIndex, ruleText);
+    }
+
+    function handleBuzzerClick(buzzerElement) {
+      getAudioContext();
+      buzzerElement.classList.add("pressed");
+      setTimeout(() => buzzerElement.classList.remove("pressed"), 150);
+
+      totalBuzzerClicks++;
+
+      if (playAgainSamePlayer) {
+        playAgainSamePlayer = false;
+      } else if (skipNextPlayer) {
+        currentPlayerIndex = (currentPlayerIndex + 2) % playerNames.length;
+        skipNextPlayer = false;
+      } else {
+        currentPlayerIndex = (currentPlayerIndex + 1) % playerNames.length;
+      }
+
+      const activeName = getCurrentPlayerName();
+      speak(`${activeName}`);
+      document.getElementById("player_display").innerText = `${activeName} ist am Zug`;
+
+      if (isTestMode) {
+        setTimeout(triggerChaosRule, 1000);
+      } else {
+        buzzerClickCount++;
+        if (buzzerClickCount >= nextChaosTarget) {
+          buzzerClickCount = 0;
+          nextChaosTarget = getRandomChaosTarget();
+          setTimeout(triggerChaosRule, 1000);
+        }
+      }
+    }
+
+    function startGame() {
+      clearApp();
+      const app = document.getElementById("app");
+      buzzerClickCount = 0; totalBuzzerClicks = 0; nextChaosTarget = getRandomChaosTarget(); skipNextPlayer = false; playAgainSamePlayer = false;
+      recentRuleHistory = [];
+
+      const activeName = getCurrentPlayerName();
+
+      const title = document.createElement("h1"); 
+      title.style.fontSize = "clamp(1.5rem, 5vw, 2.2rem)";
+      title.innerText = "Heul nicht rum!" + (isTestMode ? " (TEST)" : "");
+      
+      const header = document.createElement("h2"); 
+      header.id = "player_display"; 
+      header.style.fontSize = "clamp(1.1rem, 4vw, 1.5rem)";
+      header.innerText = `${activeName} ist am Zug`;
+      
+      const base = document.createElement("div"); base.className = "buzzer-base";
+      const buzzer = document.createElement("div"); buzzer.className = "buzzer"; buzzer.innerText = "BUZZER";
+      buzzer.onclick = function() { handleBuzzerClick(this); };
+
+      base.appendChild(buzzer);
+      const backBtn = document.createElement("button"); backBtn.className = "btn"; backBtn.innerText = "Einstellungen / Neu starten"; backBtn.onclick = function() {
+        location.reload();
+      };
+
+      app.appendChild(title); app.appendChild(header); app.appendChild(base); app.appendChild(backBtn);
+      speak(`${activeName}`);
+    }
+
+    // Initiiere das Intro beim Laden der Seite
+    window.onload = function() {
+      initIntroScene();
+    };
+  </script>
+
+</body>
+</html>
